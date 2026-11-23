@@ -31,16 +31,11 @@ export function CourtSelector({ labels }: { labels: Labels }) {
       <div
         className={`explorer-visual ${clay ? "explorer-clay" : "explorer-quick"}`}
       >
-        <span className="surface-number" aria-hidden="true">
-          {clay ? "03" : "04"}
-        </span>
         <CourtPhoto
+          key={surface}
           surface={surface}
           alt={clay ? labels.clayTag : labels.quickTag}
         />
-        <span className="diagram-label">
-          {clay ? labels.clayTag : labels.quickTag}
-        </span>
       </div>
       <div className="explorer-content">
         <div
@@ -68,7 +63,7 @@ export function CourtSelector({ labels }: { labels: Labels }) {
           aria-atomic="true"
           className="surface-description"
         >
-          <p className="eyebrow">{clay ? labels.clayTag : labels.quickTag}</p>
+          <p className="surface-label">{clay ? labels.clayTag : labels.quickTag}</p>
           <h3>{clay ? labels.clayTitle : labels.quickTitle}</h3>
           <p>{clay ? labels.clayBody : labels.quickBody}</p>
         </div>

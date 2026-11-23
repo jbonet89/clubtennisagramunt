@@ -1018,3 +1018,163 @@ h2 {
     transform: none !important;
   }
 }
+
+:root {
+  --home-paper: #fbf9f3;
+  --hero-shadow: #071326;
+  --hero-shadow-edge: #071326e8;
+  --hero-shadow-mid: #071326bb;
+  --hero-shadow-clear: #07132600;
+}
+
+html:has(.home-hero) {
+  scroll-behavior: auto;
+}
+
+.hero.home-hero {
+  position: relative;
+  isolation: isolate;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: clamp(500px, 73svh, 820px);
+  background: var(--hero-shadow);
+}
+
+.home-hero .hero-copy {
+  min-width: 0;
+  justify-content: center;
+  padding: clamp(28px, 4vw, 72px);
+  z-index: 1;
+  width: min(100%, 1600px);
+  margin-inline: auto;
+  background: transparent;
+  color: var(--primary-foreground);
+}
+
+.home-hero h1 {
+  font-size: clamp(44px, 6.1vw, 112px);
+  margin: 20px 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.home-hero h1 span,
+.home-hero .hero-intro,
+.home-hero .hero-secondary:hover {
+  color: inherit;
+}
+
+.home-hero .hero-secondary {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.home-hero .hero-links {
+  gap: 14px 22px;
+  margin-top: 24px;
+}
+
+.home-hero .hero-visual {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+
+.home-hero .hero-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--hero-shadow-edge), var(--hero-shadow-mid) 38%, var(--hero-shadow-clear) 80%);
+}
+
+.home-hero .court-photo img,
+.court-explorer .court-photo img {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-position: center;
+  filter: none;
+  transition: none;
+}
+
+.surface-label {
+  font-size: 0.875rem;
+}
+
+.guest-booking {
+  margin-top: 20px;
+}
+
+.home-story {
+  background: var(--home-paper);
+}
+
+.home-story .archive-photo {
+  min-height: clamp(260px, 34vw, 520px);
+}
+
+.home-story .archive-note {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.home-story .archive-note .text-link {
+  grid-column: auto;
+}
+
+@media (max-width: 800px) {
+  .home-story .archive-note {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero.home-hero {
+    min-height: clamp(520px, 76svh, 720px);
+  }
+
+  .home-hero .hero-copy {
+    justify-content: flex-end;
+  }
+
+  .home-hero .hero-visual::after {
+    background: linear-gradient(0deg, var(--hero-shadow-edge), var(--hero-shadow-mid) 54%, var(--hero-shadow-clear) 90%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .court-explorer .court-photo img {
+    animation: court-photo-reveal 150ms ease-out;
+  }
+
+  @keyframes court-photo-reveal {
+    from { opacity: 0.65; }
+    to { opacity: 1; }
+  }
+}
+
+@media (min-width: 801px) {
+  body:has(.home-hero) {
+    --home-content-width: 1296px;
+    --home-gutter: max(5%, calc((100% - var(--home-content-width)) / 2));
+  }
+
+  body:has(.home-hero) :is(.header-inner, .site-footer),
+  .home-hero .hero-copy,
+  .home-hero ~ :is(.courts-section, .contact-section),
+  .home-story :is(.club-section, .history-section) {
+    max-width: none;
+    padding-inline: var(--home-gutter);
+  }
+
+  .home-hero .hero-copy {
+    width: 100%;
+  }
+
+  .home-story .club-section {
+    column-gap: clamp(48px, 8vw, 120px);
+  }
+
+  .home-story .archive-note {
+    max-width: var(--home-content-width);
+    width: 90%;
+    padding-inline: 0;
+  }
+}

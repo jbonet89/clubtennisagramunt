@@ -3,7 +3,7 @@ import Image from "next/image";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { IconArrowUp, IconArrowDown as ArrowDown, IconArrowUpRight as ArrowUpRight, IconMapPin as MapPin, IconArrowUpRight as MoveUpRight } from "@tabler/icons-react";
+import { IconArrowUp, IconArrowUpRight as ArrowUpRight, IconMapPin as MapPin } from "@tabler/icons-react";
 import { routing } from "@/i18n/routing";
 import { SiteHeader } from "@/components/site-header";
 import { CourtPhoto } from "@/components/court-photo";
@@ -95,9 +95,9 @@ export default async function Home({ params }: Props) {
     <>
       <SiteHeader locale={locale} labels={nav} />
       <main id="main">
-        <section className="hero" aria-labelledby="welcome">
+        <section className="hero home-hero" aria-labelledby="welcome">
           <div className="hero-copy">
-            <p className="eyebrow">{t("hero.eyebrow")}</p>
+            <p className="hero-signature">{t("hero.eyebrow")}</p>
             <h1 id="welcome">
               {t("hero.title1")}
               <br />
@@ -105,44 +105,22 @@ export default async function Home({ params }: Props) {
             </h1>
             <p className="hero-intro">{t("hero.intro")}</p>
             <div className="hero-links">
-              <a
-                className={buttonVariants({ variant: "secondary" })}
-                href="#courts"
+              <Link
+                className={buttonVariants()}
+                href="/socis"
               >
                 {t("hero.primary")}
-                <ArrowDown size={17} aria-hidden="true" />
-              </a>
+              </Link>
               <Link className="hero-secondary" href="/acces?mode=signup">
                 {t("hero.secondary")}
                 <ArrowUpRight size={18} aria-hidden="true" />
               </Link>
             </div>
-            <div className="hero-footnote">
-              <span className="ball-mark" aria-hidden="true" />
-              {t("hero.caption")}
-            </div>
           </div>
           <div className="hero-visual">
-            <span className="hero-year" aria-hidden="true">
-              1974
-            </span>
             <CourtPhoto surface="quick" alt={t("courts.quickTag")} priority />
-            <div className="hero-visual-caption">
-              <span>CTA</span>
-              <span>
-                {t("hero.diagram")}
-                <MoveUpRight size={15} aria-hidden="true" />
-              </span>
-            </div>
           </div>
         </section>
-        <div className="club-ribbon" aria-hidden="true">
-          <span>CLUB TENNIS AGRAMUNT</span>
-          <span className="ribbon-star">✳</span>
-          <span>{t("hero.bottom")}</span>
-          <span className="ribbon-star">✳</span>
-          <span>1974</span>
-        </div>
         <section
           id="courts"
           className="section courts-section"
@@ -150,104 +128,102 @@ export default async function Home({ params }: Props) {
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">{t("courts.eyebrow")}</p>
               <h2 id="courts-title">{t("courts.title")}</h2>
             </div>
             <p className="section-intro">{t("courts.intro")}</p>
           </div>
           <CourtSelector labels={courtLabels} />
+          <p className="guest-booking"><a className="text-link" href={guestMail}>{t("contact.guest")}</a> {t("contact.guestNote")}</p>
         </section>
-        <section
-          id="club"
-          className="club-section section"
-          aria-labelledby="club-title"
-        >
-          <div className="club-copy">
-            <p className="eyebrow">{t("club.eyebrow")}</p>
-            <h2 id="club-title">{t("club.title")}</h2>
-            <p>{t("club.body")}</p>
-            <ul className="club-details">
-              <li>
-                <MapPin size={18} aria-hidden="true" />
-                {t("club.location")}
-              </li>
-              <li>{t("club.surface")}</li>
-              <li>{t("club.community")}</li>
-            </ul>
-          </div>
-          <figure className="club-photo">
-            <div className="archive-photo">
-              <Image
-                src="/images/club-archive.jpg"
-                alt={t("club.photo")}
-                fill
-                sizes="(max-width: 800px) 100vw, 45vw"
-              />
+        <div className="home-story">
+          <section
+            id="club"
+            className="club-section section"
+            aria-labelledby="club-title"
+          >
+            <div className="club-copy">
+              <h2 id="club-title">{t("club.title")}</h2>
+              <p>{t("club.body")}</p>
+              <ul className="club-details">
+                <li>
+                  <MapPin size={18} aria-hidden="true" />
+                  {t("club.location")}
+                </li>
+                <li>{t("club.surface")}</li>
+                <li>{t("club.community")}</li>
+              </ul>
             </div>
-            <figcaption>
-              {t("club.photo")}
-              <span>CTA <ArrowUpRight size={16} aria-hidden="true"/></span>
-            </figcaption>
-          </figure>
-        </section>
-        <section
-          id="history"
-          className="section history-section"
-          aria-labelledby="history-title"
-        >
-          <div className="history-heading">
-            <p className="eyebrow">{t("history.eyebrow")}</p>
-            <h2 id="history-title">{t("history.title")}</h2>
+            <figure className="club-photo">
+              <div className="archive-photo">
+                <Image
+                  src="/images/club-archive.jpg"
+                  alt={t("club.photo")}
+                  fill
+                  sizes="(max-width: 800px) 100vw, 45vw"
+                />
+              </div>
+              <figcaption>
+                {t("club.photo")}
+              </figcaption>
+            </figure>
+          </section>
+          <section
+            id="history"
+            className="section history-section"
+            aria-labelledby="history-title"
+          >
+            <div className="history-heading">
+              <h2 id="history-title">{t("history.title")}</h2>
+              <a
+                className="text-link"
+                href="https://tennisagramunt.wordpress.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("history.archive")}
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </a>
+            </div>
+            <ol className="timeline">
+              {(
+                [
+                  ["1974", "first"],
+                  ["2018", "second"],
+                  [t("history.thirdYear"), "third"],
+                ] as const
+              ).map(([year, key]) => (
+                <li key={key}>
+                  <span className="timeline-dot" />
+                  <p className="timeline-year">{year}</p>
+                  <h3>{t(`history.${key}Title`)}</h3>
+                  <p>{t(`history.${key}Body`)}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <aside className="archive-note section" aria-labelledby="archive-title">
+            <div>
+              <time dateTime="2018-04-01">{t("history.archiveLabel")}</time>
+              <h3 id="archive-title">{t("history.article")}</h3>
+              <p>{t("history.articleBody")}</p>
+            </div>
             <a
               className="text-link"
-              href="https://tennisagramunt.wordpress.com/"
+              href="https://tennisagramunt.wordpress.com/2018/04/01/the-journey-begins/"
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t("history.archive")}
+              {t("history.read")}
               <ArrowUpRight size={18} aria-hidden="true" />
             </a>
-          </div>
-          <ol className="timeline">
-            {(
-              [
-                ["1974", "first"],
-                ["2018", "second"],
-                [t("history.thirdYear"), "third"],
-              ] as const
-            ).map(([year, key]) => (
-              <li key={key}>
-                <span className="timeline-dot" />
-                <p className="timeline-year">{year}</p>
-                <h3>{t(`history.${key}Title`)}</h3>
-                <p>{t(`history.${key}Body`)}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <aside className="archive-note section" aria-labelledby="archive-title">
-          <p className="eyebrow">{t("history.archiveLabel")}</p>
-          <div>
-            <h3 id="archive-title">{t("history.article")}</h3>
-            <p>{t("history.articleBody")}</p>
-          </div>
-          <a
-            className="text-link"
-            href="https://tennisagramunt.wordpress.com/2018/04/01/the-journey-begins/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("history.read")}
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </a>
-        </aside>
+          </aside>
+        </div>
         <section
           id="contact"
           className="contact-section section"
           aria-labelledby="contact-title"
         >
           <div>
-            <p className="eyebrow">{t("contact.eyebrow")}</p>
             <h2 id="contact-title">{t("contact.title")}</h2>
           </div>
           <div className="contact-copy">
@@ -259,11 +235,6 @@ export default async function Home({ params }: Props) {
               {t("contact.join")}
               <ArrowUpRight size={18} aria-hidden="true" />
             </a>
-            <a className="text-link guest-link" href={guestMail}>
-              {t("contact.guest")}
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-            <p className="contact-note">{t("contact.guestNote")}</p>
             <a
               className="contact-email"
               href="mailto:clubtennisagramunt1974@gmail.com"

@@ -13,15 +13,14 @@ export function CourtPhoto({
       <Image
         src={
           surface === "clay"
-            ? "/images/pista-terra-original.png"
-            : "/images/pista-quick-original.png"
+            ? "/images/pista-terra-panoramic.webp"
+            : "/images/pista-quick-panoramic.webp"
         }
         alt={alt}
         fill
         priority={priority}
-        sizes="(max-width: 800px) 100vw, 50vw"
+        sizes={priority ? "100vw" : "(max-width: 800px) 100vw, 65vw"}
       />
-      <span className="court-photo-shade" aria-hidden="true" />
     </div>
   );
 }
