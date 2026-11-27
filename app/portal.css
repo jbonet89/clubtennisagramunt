@@ -178,3 +178,57 @@
 .portal-member-name svg{padding:6px;box-sizing:content-box;background:#001f9d;color:white;border-radius:50%}
 @media(max-width:760px){.portal-member-name span{display:none}.member-app .member-topbar-links{gap:12px}.member-topbar-links .portal-member-name{order:3}.member-app .member-topbar-links>a:not(.portal-member-name){display:none}}
 
+.member-app .member-topbar {
+  position: relative;
+}
+.member-install-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: #001f9d;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.member-install-button:hover {
+  background: #f0eee8;
+}
+.member-install-button:focus-visible {
+  outline: 2px solid #001f9d;
+}
+.member-install-button::-webkit-details-marker {
+  display: none;
+}
+.member-install-help {
+  position: absolute;
+  z-index: 50;
+  inset: 100% max(12px, env(safe-area-inset-right, 0px)) auto auto;
+  width: min(300px, calc(100vw - 24px));
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #c5c5d8;
+  border-radius: 12px;
+  background: #fff;
+  color: #1b1c18;
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: 0 6px 20px #142c4826;
+}
+
+@media (max-width: 760px) {
+  .member-install {
+    order: 2;
+  }
+  .member-install-button {
+    min-width: 44px;
+    padding: 4px;
+  }
+  .member-install-button span {
+    display: none;
+  }
+}
