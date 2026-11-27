@@ -16,8 +16,8 @@ comprovació periòdica de 15 segons quan la connexió en temps real no està di
 
 1. Triar adult/infantil i transferència/domiciliació SEPA.
 2. Descarregar, emplenar i signar el formulari original del club.
-3. Pujar el formulari i el justificant de transferència; per domiciliació,
-   el justificant és opcional. Contacte WhatsApp disponible per als dubtes.
+3. Pujar el formulari. El justificant és opcional tant per transferència com
+   per domiciliació. Contacte WhatsApp disponible per als dubtes.
 4. Enviar la sol·licitud: l'import i la temporada es capturen al servidor.
 5. La junta revisa la documentació i el cobrament al banc. Pot demanar una
    correcció amb un missatge; el sol·licitant pot tornar a enviar els documents.

@@ -117,7 +117,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{view?:s
      await page.screenshot({path:'artifacts/membership-design/online-signing-'+size+'.png',fullPage:true});
     }else{
      await page.getByRole('combobox',{name:'Forma de pagament',exact:true}).selectOption('transfer');
-     for(const name of ['document','receipt'])await page.locator('input[name='+name+']').setInputFiles({name:name+'.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\\n%%EOF')});
+     await page.getByLabel('Justificant de pagament (opcional)',{exact:true}).waitFor();
+     await page.locator('input[name=document]').setInputFiles({name:'formulari.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\\n%%EOF')});
     }
     await page.getByRole('button',{name:'Envia la sol·licitud',exact:true}).click();
     await page.getByRole('heading',{name:'Sol·licitud enviada · pendent de validació',exact:true}).waitFor();
@@ -126,7 +127,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{view?:s
       const pdf=await PDFDocument.load(signedUpload);
       if(pdf.getPages().length!==1||pdf.getForm().getFields().length||pdf.getPage(0).node.Annots()?.size())throw Error('Signed PDF is not a flattened single-page document');
       await writeFile('artifacts/membership-design/signed-form-'+size+'.pdf',signedUpload);
-    }else if(!savedSubmission?.document||!savedSubmission?.receipt)throw Error('Missing submitted documents');
+    }else if(savedSubmission?.method!=='transfer'||!savedSubmission?.document||savedSubmission.receipt!==null)throw Error('Transfer application must accept submission without a receipt');
     if(await page.locator('.enrolment-application').count())throw Error('Completed form remains visible');
    }else{
     await page.getByRole('heading',{name:'Sol·licitud enviada · pendent de validació',exact:true}).waitFor();

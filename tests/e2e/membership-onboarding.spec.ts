@@ -118,7 +118,7 @@ test("alta privada: quotes en viu, documents, correcció i validació abans de r
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/v9sAAAAASUVORK5CYII=",
     "base64",
   );
-  async function fillAndSend() {
+  async function fillAndSend({ attachReceipt }: { attachReceipt: boolean }) {
     await page
       .getByLabel("Telèfon de contacte", { exact: true })
       .fill("600000000");
@@ -129,13 +129,15 @@ test("alta privada: quotes en viu, documents, correcció i validació abans de r
         mimeType: "application/pdf",
         buffer: pdf,
       });
-    await page
-      .getByLabel("Justificant de pagament", { exact: true })
-      .setInputFiles({
-        name: "justificant.png",
-        mimeType: "image/png",
-        buffer: png,
-      });
+    if (attachReceipt) {
+      await page
+        .getByLabel("Justificant de pagament (opcional)", { exact: true })
+        .setInputFiles({
+          name: "justificant.png",
+          mimeType: "image/png",
+          buffer: png,
+        });
+    }
     await page
       .getByRole("button", { name: "Envia la sol·licitud", exact: true })
       .click();
@@ -145,7 +147,7 @@ test("alta privada: quotes en viu, documents, correcció i validació abans de r
       }),
     ).toBeVisible();
   }
-  await fillAndSend();
+  await fillAndSend({ attachReceipt: false });
   let app = (
     await client
       .from("membership_applications")
@@ -155,6 +157,8 @@ test("alta privada: quotes en viu, documents, correcció i validació abans de r
   ).data!;
   expect(app.fee_cents).toBe(current.adult_fee_cents);
   expect(app.status).toBe("submitted");
+  expect(app.payment_method).toBe("transfer");
+  expect(app.receipt_path).toBeNull();
   expect(
     (
       await client.rpc("review_membership", {
@@ -221,7 +225,7 @@ test("alta privada: quotes en viu, documents, correcció i validació abans de r
   await expect(
     page.getByRole("heading", { name: "Cal revisar la documentació" }),
   ).toBeVisible({ timeout: 20000 });
-  await fillAndSend();
+  await fillAndSend({ attachReceipt: true });
   app = (
     await client
       .from("membership_applications")
@@ -229,6 +233,7 @@ test("alta privada: quotes en viu, documents, correcció i validació abans de r
       .eq("user_id", user.id)
       .single()
   ).data!;
+  expect(app.receipt_path).toBeTruthy();
   await expect(row).toContainText("Sol·licitud enviada", { timeout: 20000 });
   await page.screenshot({
     path: `artifacts/onboarding-${info.project.name}.png`,

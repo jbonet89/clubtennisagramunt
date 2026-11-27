@@ -17,7 +17,7 @@ const ca = {
   iban: "IBAN",
   concept: "Concepte: nom, cognoms i DNI del soci.",
   transferHelp:
-    "Fes la transferència de la quota seleccionada i adjunta el justificant. La junta comprovarà el cobrament.",
+    "Fes la transferència de la quota seleccionada. Pots adjuntar el justificant ara o enviar-lo més endavant. La junta comprovarà el cobrament al banc.",
   debitHelp:
     "Omple i signa el formulari de soci i el mandat de domiciliació. La junta revisarà les dades i gestionarà el cobrament.",
   documentStep: "2. Envia la documentació",
@@ -88,7 +88,7 @@ const es: Copy = {
   iban: "IBAN",
   concept: "Concepto: nombre, apellidos y DNI del socio.",
   transferHelp:
-    "Haz la transferencia de la cuota seleccionada y adjunta el justificante. La junta comprobará el cobro.",
+    "Haz la transferencia de la cuota seleccionada. Puedes adjuntar el justificante ahora o enviarlo más adelante. La junta comprobará el cobro en el banco.",
   debitHelp:
     "Rellena y firma el formulario de socio y el mandato de domiciliación. La junta revisará los datos y gestionará el cobro.",
   documentStep: "2. Envía la documentación",
@@ -159,7 +159,7 @@ const en: Copy = {
   iban: "IBAN",
   concept: "Reference: member’s full name and national ID.",
   transferHelp:
-    "Transfer the selected membership fee and attach your payment receipt. The committee will verify the payment.",
+    "Transfer the selected membership fee. You can attach your payment receipt now or send it later. The committee will verify that the payment reached the club’s bank account.",
   debitHelp:
     "Complete and sign the membership form and direct debit mandate. The committee will review your details and arrange collection.",
   documentStep: "2. Send your documents",

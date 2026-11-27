@@ -533,12 +533,10 @@ export function MembershipOnboarding({
                     )}
                     {signatureError && <p role="alert">{signing.missing}</p>}
                     <label className="enrolment-upload">
-                      {copy.receipt}
-                      {method === "direct_debit" ? ` (${copy.optional})` : ""}
+                      {copy.receipt} ({copy.optional})
                       <input
                         type="file"
                         name="receipt"
-                        required={method === "transfer"}
                         accept="application/pdf,image/jpeg,image/png"
                       />
                     </label>
