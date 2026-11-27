@@ -1,23 +1,67 @@
 "use client";
+
 import Image from "next/image";
-import { IconArrowUpRight, IconCalendarEvent, IconCheck, IconKey, IconLeaf, IconUsers } from "@tabler/icons-react";
+import { IconArrowUpRight, IconCalendarEvent, IconCheck, IconKey, IconLeaf, IconPlus, IconUsers } from "@tabler/icons-react";
 import { Link } from "@/i18n/navigation";
 import { formatBooking, type Booking } from "@/lib/bookings";
 import { portalCopy } from "@/messages/portal";
 import type { Locale } from "@/i18n/routing";
 import type { MemberCopy } from "@/messages/members";
 import { CalendarReminder } from "./member-activity";
+import { Button } from "./ui/button";
 
-export function MemberBookingAside({bookings,locale,userId,copy,onCancel,busy}:{bookings:Booking[];locale:Locale;userId:string;copy:MemberCopy;onCancel:(booking:Booking)=>void;busy:boolean}) {
-  const t=portalCopy[locale];
-  const next=bookings.filter(b=>b.status==="confirmed"&&new Date(b.start_time).getTime()>Date.now()).sort((a,b)=>a.start_time.localeCompare(b.start_time))[0];
-  return <aside className="booking-aside">
-    <section className="next-match"><header><h2><IconCalendarEvent size={18} aria-hidden="true"/>{t.next}</h2>{next&&<span className="booking-badge"><IconCheck size={12} aria-hidden="true"/>{copy.confirmed}</span>}</header>
-      {next ? <><h3>{new Date(next.start_time).toLocaleTimeString(locale,{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit"})}</h3><p>{formatBooking(next,locale).date}</p><div className="next-match-detail"><strong>{next.court_name}</strong><p>{formatBooking(next,locale).time}</p><p><IconUsers size={15} aria-hidden="true"/>{next.players}</p></div><div className="next-match-actions"><CalendarReminder booking={next} userId={userId}/><button type="button" disabled={busy} onClick={()=>onCancel(next)}>{copy.cancel}</button></div></> : <p className="next-match-empty">{t.none}</p>}
-      <Link href="/socis?section=bookings">{t.view}<IconArrowUpRight size={16} aria-hidden="true"/></Link>
+export function NextMatch({
+  booking,
+  locale,
+  userId,
+  copy,
+  onNewBooking,
+}: {
+  booking: Booking;
+  locale: Locale;
+  userId: string;
+  copy: MemberCopy;
+  onNewBooking?: () => void;
+}) {
+  const t = portalCopy[locale];
+  const { date, time } = formatBooking(booking, locale);
+  return (
+    <section className="next-match" aria-labelledby="next-match-title">
+      <header>
+        <h2 id="next-match-title"><IconCalendarEvent size={18} aria-hidden="true" />{t.next}</h2>
+        <span className="booking-badge"><IconCheck size={12} aria-hidden="true" />{copy.confirmed}</span>
+      </header>
+      <div className="next-match-detail">
+        <p className="next-match-time">{time}</p>
+        <p>{date}</p>
+        <p className="next-match-court">{booking.court_name}</p>
+        <p className="next-match-players"><IconUsers size={15} aria-hidden="true" />{booking.players}</p>
+      </div>
+      {onNewBooking && (
+        <Button className="next-match-new" onClick={onNewBooking}>
+          <IconPlus size={18} aria-hidden="true" />{t.newBooking}
+        </Button>
+      )}
+      <div className="next-match-actions">
+        <CalendarReminder booking={booking} userId={userId} />
+        <Link href="/socis?section=bookings">{t.view}<IconArrowUpRight size={15} aria-hidden="true" /></Link>
+      </div>
     </section>
-    <section className="portal-rules"><h2><IconLeaf size={19} aria-hidden="true"/>{t.rules}</h2><ul><li><IconKey size={17} aria-hidden="true"/>{t.keys}</li><li><IconCalendarEvent size={17} aria-hidden="true"/>{t.cancellation}</li><li><IconCheck size={17} aria-hidden="true"/>{t.maintenance}</li></ul></section>
-  </aside>;
+  );
+}
+
+export function BookingRules({ locale }: { locale: Locale }) {
+  const t = portalCopy[locale];
+  return (
+    <aside className="portal-rules" aria-labelledby="portal-rules-title">
+      <h2 id="portal-rules-title"><IconLeaf size={19} aria-hidden="true" />{t.rules}</h2>
+      <ul>
+        <li><IconKey size={19} aria-hidden="true" />{t.keys}</li>
+        <li><IconCalendarEvent size={19} aria-hidden="true" />{t.cancellation}</li>
+        <li><IconLeaf size={19} aria-hidden="true" />{t.maintenance}</li>
+      </ul>
+    </aside>
+  );
 }
 
 export function CourtCare({locale}:{locale:Locale}) {

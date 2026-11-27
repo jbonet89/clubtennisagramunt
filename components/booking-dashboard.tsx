@@ -3,7 +3,7 @@
 import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconArrowUpRight, IconSettings, IconX } from "@tabler/icons-react";
 import { BookingCalendar } from "./booking-calendar";
 import { BookingTimePicker } from "./booking-time-picker";
-import { MemberBookingAside, CourtCare } from "./member-booking-aside";
+import { NextMatch, BookingRules, CourtCare } from "./member-booking-aside";
 import { administrationCopy } from "@/messages/administration";
 import { activityCopy } from "@/messages/activity";
 import { portalCopy } from "@/messages/portal";
@@ -96,20 +96,31 @@ export function BookingDashboard({
   const [error, setError] = useState("");
   const [bookingError, setBookingError] = useState("");
   const [confirmation, setConfirmation] = useState<Booking | null>(null);
+  const [formRequested, setFormRequested] = useState(false);
   const bookingHeading = useRef<HTMLHeadingElement>(null);
   const returningToForm = useRef(false);
   const [copyStatus, setCopyStatus] = useState("");
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
 
+  const now = DateTime.now().toMillis();
+  const nextMatch = bookings
+    .filter((booking) => booking.status === "confirmed" && Date.parse(booking.start_time) > now)
+    .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time))[0];
+  const formVisible = active && section === "reserve" && !confirmation && (formRequested || !nextMatch);
+
   useEffect(() => {
     if (section !== "reserve" || (!confirmation && !returningToForm.current)) return;
     returningToForm.current = false;
     bookingHeading.current?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, [confirmation, section]);
+    if (confirmation) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } else {
+      bookingHeading.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, [confirmation, formVisible, section]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!formVisible) return;
     const controller = new AbortController();
     setOccupied(null);
     setAvailabilityError(false);
@@ -129,7 +140,7 @@ export function BookingDashboard({
         if (!controller.signal.aborted && reason.name !== "AbortError") setAvailabilityError(true);
       });
     return () => controller.abort();
-  }, [day, refresh, active]);
+  }, [day, refresh, formVisible]);
 
   function selectCourt(nextCourt: string) {
     if (nextCourt === courtId) return;
@@ -167,7 +178,6 @@ export function BookingDashboard({
   };
   const fullDate = (date: DateTime) =>
     date.toLocaleString({ weekday: "long", day: "numeric", month: "long" });
-  const now = DateTime.now().toMillis();
   const shown = bookings.filter(b => (!historyFormat || b.match_format===historyFormat) && `${b.court_name} ${b.players}`.toLocaleLowerCase(locale).includes(historySearch.toLocaleLowerCase(locale))).filter((booking) =>
     tab === "upcoming"
       ? booking.status === "confirmed" &&
@@ -180,6 +190,7 @@ export function BookingDashboard({
 
   function startNewBooking() {
     returningToForm.current = true;
+    setFormRequested(true);
     setDay(clubToday());
     setCourtId(defaultCourtId);
     setDuration(60);
@@ -360,8 +371,6 @@ export function BookingDashboard({
       <div className="member-content" key={section}>
         {!(section==="account"&&!active&&membership) && !(section === "reserve" && confirmation) && <h1
           className="member-section-heading"
-          ref={section === "reserve" ? bookingHeading : undefined}
-          tabIndex={section === "reserve" ? -1 : undefined}
         >
           {section === "matches" ? activityCopy[locale].title : section === "reserve" ? portal.reserve : navigation.find((item) => item.id === section)?.label}
         </h1>}
@@ -463,13 +472,23 @@ export function BookingDashboard({
           </section>
         ) : null}
         {active && section === "reserve" && !confirmation ? (
-          <div className="reserve-layout"><div className="reserve-primary"><section
+          <div className="reserve-layout" data-form-open={formVisible} data-has-next-match={Boolean(nextMatch)}>
+          {nextMatch && (
+            <NextMatch
+              booking={nextMatch}
+              locale={locale}
+              userId={profile.id}
+              copy={copy}
+              onNewBooking={formVisible ? undefined : startNewBooking}
+            />
+          )}
+          {formVisible && <div className="reserve-primary"><section
             className="member-booking-section"
             aria-labelledby="new-booking-title"
           >
             <div className="booking-section-title">
               <div>
-                <h2 id="new-booking-title">
+                <h2 id="new-booking-title" ref={bookingHeading} tabIndex={-1}>
                   <Plus size={24} aria-hidden="true" />
                   {portal.newBooking}
                 </h2>
@@ -581,7 +600,9 @@ export function BookingDashboard({
                 </div>
               </fieldset>
             </form>
-          </section><CourtCare locale={locale}/></div><MemberBookingAside bookings={bookings} locale={locale} userId={profile.id} copy={copy} onCancel={cancel} busy={Boolean(busy)}/></div>
+          </section><CourtCare locale={locale}/></div>}
+          <BookingRules locale={locale} />
+          </div>
         ) : null}
         {section === "bookings" ? (
           <section

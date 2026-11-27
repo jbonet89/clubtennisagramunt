@@ -79,23 +79,135 @@
 .reserve-layout .booking-summary>span{flex:none;font-size:10px;color:#444655;max-width:12ch;text-align:right}
 .reserve-layout .booking-form-actions{margin:0;display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
 .member-app .reserve-layout .booking-form-actions button{border-radius:7px;font-size:11px;min-height:46px;height:auto;padding:11px}
-.booking-aside{display:grid;gap:20px;min-width:0}
-.booking-aside section{border-radius:12px;padding:20px;background:#fff}
-.member-app .booking-aside h2{font-size:14px;margin:0;gap:8px;line-height:1.4}
-.next-match header{display:flex;gap:8px;align-items:start;flex-wrap:wrap;margin-bottom:18px}
-.next-match .booking-badge{display:inline-flex;align-items:center;gap:3px;font-size:9px}
-.member-app .next-match h3{font-size:30px;letter-spacing:-.025em;color:#001f9d;line-height:1.1;margin:0 0 7px}
-.next-match p{font-size:11px;line-height:1.7;color:#444655;margin:0}
-.next-match .next-match-detail{margin:16px 0;padding:14px;background:#f5f3ed;border-radius:7px}
-.next-match-detail strong{font-size:13px}
-.next-match-detail p:last-child{display:flex;gap:6px;align-items:start;margin-top:8px}
-.next-match-detail svg{flex:none;margin-top:2px}
-.next-match>a{display:flex;align-items:center;gap:6px;font-size:11px;color:#001f9d;margin-top:16px;font-weight:600}
-.next-match-empty{padding:12px 0}
-.next-match-actions{display:grid;gap:8px}
-.next-match-actions button{font-size:10px;min-height:36px;text-align:left;border:1px solid #c5c5d8;border-radius:5px;padding:8px;cursor:pointer}
-.next-match-actions button:last-child{color:#93000a;background:#ffdad6;border:0}
-.booking-aside .portal-rules{background:#f0eee8}
+.reserve-layout {
+  grid-template-areas: "match rules";
+}
+.reserve-layout[data-form-open="true"] {
+  grid-template-areas: "form match" "form rules";
+  grid-template-rows: auto 1fr;
+}
+.reserve-layout[data-has-next-match="false"] {
+  grid-template-areas: "form rules";
+  grid-template-rows: auto;
+}
+.reserve-primary { grid-area: form; }
+.reserve-layout > .next-match {
+  grid-area: match;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 12px;
+  background: #fff;
+}
+.reserve-layout > .portal-rules {
+  grid-area: rules;
+  padding: 20px;
+  border-radius: 12px;
+  background: #f0eee8;
+}
+.member-app .reserve-layout :is(.next-match, .portal-rules) h2 {
+  margin: 0;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.next-match header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+.next-match .booking-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+.next-match-detail {
+  display: grid;
+  gap: 4px;
+}
+.next-match-detail p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #444655;
+  overflow-wrap: anywhere;
+}
+.next-match-detail .next-match-time {
+  color: #001f9d;
+  font-family: var(--font-space), sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.next-match-detail .next-match-court {
+  color: #1b1c18;
+  font-weight: 700;
+}
+.next-match-players {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.next-match-players svg {
+  flex: none;
+  align-self: center;
+}
+.member-app .next-match .next-match-new {
+  min-height: 48px;
+  height: auto;
+  margin-top: 16px;
+  padding: 10px 18px;
+  border-radius: 7px;
+  white-space: normal;
+}
+.next-match-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 8px;
+}
+.next-match-actions :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 0;
+  padding: 7px 0;
+  color: #001f9d;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.next-match-actions :is(button, a):hover { text-decoration: underline; }
+#new-booking-title { scroll-margin-top: 20px; }
+#new-booking-title:focus-visible {
+  outline: 2px solid #001f9d;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+@media (max-width: 950px) {
+  .reserve-layout[data-has-next-match="true"] { grid-template-areas: "match" "rules"; }
+  .reserve-layout[data-form-open="true"][data-has-next-match="true"] {
+    grid-template-areas: "match" "form" "rules";
+    grid-template-rows: auto;
+  }
+  .reserve-layout[data-has-next-match="false"] {
+    grid-template-areas: "form" "rules";
+  }
+}
+@media (max-width: 760px) {
+  .reserve-layout > .portal-rules { display: none; }
+  .reserve-layout[data-has-next-match="true"] { grid-template-areas: "match"; }
+  .reserve-layout[data-form-open="true"][data-has-next-match="true"] {
+    grid-template-areas: "match" "form";
+  }
+  .reserve-layout[data-has-next-match="false"] { grid-template-areas: "form"; }
+  .member-app .next-match .next-match-new { width: 100%; }
+}
 .portal-rules ul{display:grid;gap:14px;list-style:none;padding:0;margin:18px 0 0}
 .portal-rules li{display:flex;align-items:start;gap:9px;font-size:11px;line-height:1.7;color:#444655}
 .portal-rules svg{flex:none;color:#a23e18;margin-top:2px}
@@ -156,8 +268,8 @@
 .time-picker-blocks button[data-in-selection=true]{background:#1434cb;color:#fff;border-color:#1434cb}
 .time-picker-blocks button[aria-pressed=true]{background:#001f9d;color:#fff;border-color:#001f9d}
 @media(max-width:1100px){.member-app .member-workspace{grid-template-columns:172px minmax(0,1fr);gap:24px}.reserve-layout{grid-template-columns:minmax(0,1fr) 220px;gap:18px}.member-app .reserve-layout .member-booking-section{padding:20px}.booking-date-duration{grid-template-columns:minmax(0,1fr) 96px;gap:12px}.reserve-layout .participant-row{grid-template-columns:100px minmax(0,1fr)}}
-@media(max-width:950px){.reserve-layout{grid-template-columns:1fr}.booking-aside{grid-template-columns:1fr 1fr}.member-app .member-workspace{grid-template-columns:160px minmax(0,1fr);gap:24px}.member-app .court-care{grid-template-columns:90px minmax(0,1fr)}.court-care img{width:90px;height:110px}}
-@media(max-width:760px){.member-app .member-main{padding:24px 16px 32px}.member-app .member-workspace{display:block}.member-app .member-topbar{padding:12px 16px;min-height:66px}.member-app .member-section-heading{font-size:26px}.portal-intro{font-size:12px;margin-bottom:20px}.member-app .reserve-layout .member-booking-section{padding:20px 16px}.reserve-layout{gap:20px}.reserve-primary{gap:20px}.member-app .reserve-layout .booking-section-title h2{font-size:19px}.booking-date-duration{grid-template-columns:minmax(0,1fr);gap:12px}.booking-date-duration>label{grid-template-columns:auto 96px 1fr;align-items:center}.reserve-layout .quick-days{grid-template-columns:repeat(3,minmax(0,1fr))}.reserve-layout .court-options button{min-height:100px;padding:12px 10px}.reserve-layout .court-options strong{font-size:16px}.reserve-layout .participant-row{grid-template-columns:112px minmax(0,1fr)}.member-app .reserve-layout input,.member-app .reserve-layout select{font-size:16px}.reserve-layout .participant-row{grid-template-columns:1fr}.reserve-layout .participant-row>label:first-child{grid-template-columns:1fr 1fr;align-items:center}.booking-aside{grid-template-columns:1fr}.booking-aside .portal-rules{display:none}.booking-aside{order:2}.member-app .court-care{padding:16px;gap:14px}.member-app .court-care h2{font-size:15px}.reserve-layout .booking-summary{flex-wrap:wrap}.member-app .member-navigation a{min-height:54px;padding:6px 2px;font-size:10px}}
+@media(max-width:950px){.reserve-layout{grid-template-columns:1fr}.member-app .member-workspace{grid-template-columns:160px minmax(0,1fr);gap:24px}.member-app .court-care{grid-template-columns:90px minmax(0,1fr)}.court-care img{width:90px;height:110px}}
+@media(max-width:760px){.member-app .member-main{padding:24px 16px 32px}.member-app .member-workspace{display:block}.member-app .member-topbar{padding:12px 16px;min-height:66px}.member-app .member-section-heading{font-size:26px}.portal-intro{font-size:12px;margin-bottom:20px}.member-app .reserve-layout .member-booking-section{padding:20px 16px}.reserve-layout{gap:20px}.reserve-primary{gap:20px}.member-app .reserve-layout .booking-section-title h2{font-size:19px}.booking-date-duration{grid-template-columns:minmax(0,1fr);gap:12px}.booking-date-duration>label{grid-template-columns:auto 96px 1fr;align-items:center}.reserve-layout .quick-days{grid-template-columns:repeat(3,minmax(0,1fr))}.reserve-layout .court-options button{min-height:100px;padding:12px 10px}.reserve-layout .court-options strong{font-size:16px}.reserve-layout .participant-row{grid-template-columns:112px minmax(0,1fr)}.member-app .reserve-layout input,.member-app .reserve-layout select{font-size:16px}.reserve-layout .participant-row{grid-template-columns:1fr}.reserve-layout .participant-row>label:first-child{grid-template-columns:1fr 1fr;align-items:center}.member-app .court-care{padding:16px;gap:14px}.member-app .court-care h2{font-size:15px}.reserve-layout .booking-summary{flex-wrap:wrap}.member-app .member-navigation a{min-height:54px;padding:6px 2px;font-size:10px}}
 .activity-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:24px;align-items:start}
 .activity-primary{min-width:0;display:grid;gap:22px}
 .activity-heading p{font-size:12px;line-height:1.8;margin:0;max-width:70ch;color:#444655}
