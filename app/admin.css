@@ -935,6 +935,30 @@
 .member-delete p {
   margin: 8px 0 0;
 }
+.member-delete-field,
+.member-delete-form fieldset {
+  margin-top: 12px;
+}
+.member-delete-form select,
+.member-delete-form input[type="date"] {
+  width: 100%;
+  min-width: 0;
+}
+.member-delete-form .member-delete-check {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  padding-block: 5px;
+  overflow-wrap: anywhere;
+  font-weight: normal;
+}
+.member-delete-form .member-delete-check input {
+  width: auto;
+  min-width: auto;
+  flex: none;
+  margin-top: 3px;
+}
 .member-delete-actions {
   display: flex;
   flex-wrap: wrap;

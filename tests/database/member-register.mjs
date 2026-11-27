@@ -141,5 +141,41 @@ assert((await erase(offline, false)).length === 0, 'Offline record unexpectedly 
 await erase(offline, true);
 assert((await query('select id from club_members where id=$1', [offline])).length === 0, 'Offline record survived deletion');
 
+const receiptId = '00000000-0000-4000-8000-000000000201';
+const feeId = '00000000-0000-4000-8000-000000000202';
+const receiptPath = `members/${legacy}/retained.pdf`;
+const discardPath = `members/${legacy}/discard.pdf`;
+await db.query("insert into club_member_documents(id,member_id,filename,storage_path) values($1,$2,'Receipt',$3)", [receiptId,legacy,receiptPath]);
+await db.query("insert into club_dues(id,member_id,description,amount,due_date,status,season) values($1,$2,'Private note for legacy@example.test',65,current_date,'paid','2029')", [feeId,legacy]);
+await db.query("insert into storage.objects(bucket_id,name) values ('club-documents',$1),('club-documents',$2)", [receiptPath,discardPath]);
+const retain = (member, docs, fees, until = '2099-12-31') =>
+  query("select public.prepare_member_retention($1,'legal_obligation',$2,$3::text[],$4::uuid[])", [member,until,docs,fees]);
+await db.exec(`set role authenticated; set test.uid='${ids.other}';`);
+await rejects(() => retain(legacy,[receiptId],[feeId]), 'retention by ordinary member');
+await db.exec(`set test.uid='${ids.admin}';`);
+await rejects(() => retain(protectedAdmin,[receiptId],[feeId]), 'retention on administrator account');
+await rejects(() => retain(legacy,[],[]), 'retention without selected evidence');
+await rejects(() => retain(legacy,[receiptId],[],'2000-01-01'), 'expired retention date');
+await rejects(() => retain(legacy,['application-receipt'],[]), 'missing or unrelated receipt');
+await retain(legacy,[receiptId],[feeId]);
+await retain(legacy,[receiptId],[feeId]);
+await rejects(() => retain(legacy,[],[feeId]), 'changed retention selection during retry');
+const plan = await erase(legacy, false);
+assert(plan.length === 1 && plan[0].path === discardPath, 'Retained evidence remained in the deletion plan');
+assert((await query('select name from storage.objects where name=$1', [receiptPath])).length === 0, 'Portal admin can read retained proof');
+assert((await query('delete from storage.objects where name=$1 returning name', [receiptPath])).length === 0, 'Portal admin can delete retained proof');
+await rejects(() => query('select * from private.member_retention'), 'portal admin can access retention archive');
+await query('delete from storage.objects where name=$1', [discardPath]);
+await erase(legacy,true);
+assert((await query('select name from storage.objects where name=$1', [receiptPath])).length === 0, 'Archived file became visible after deletion');
+await db.exec('reset role');
+const archived = (await query('select documents, dues, basis from private.member_retention where member_id=$1', [legacy]))[0];
+assert(archived.documents[0].path === receiptPath && archived.dues[0].id === feeId &&
+  archived.basis === 'legal_obligation' && !JSON.stringify(archived).includes('legacy@example.test'), 'Archive did not minimize evidence');
+assert((await query('select id from auth.users where id=$1', [ids.legacy])).length === 0, 'Archived member can still log in');
+assert((await query('select id from admin_member_directory where id=$1', [legacy])).length === 0, 'Archived member still appears in the census');
+assert((await query('select name from storage.objects where name=$1', [receiptPath])).length === 1, 'Selected file was erased');
+assert((await query('select name from storage.objects where name=$1', [discardPath])).length === 0, 'Unselected file was retained');
+
 await db.close();
-console.log('Member register OK, including permanent deletion, role protection, Storage permissions and retry. No live users or emails created.');
+console.log('Member register OK, including permanent deletion, restricted retention, Storage permissions and retry. No live users or emails created.');

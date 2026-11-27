@@ -97,8 +97,32 @@ export async function DELETE(
   try {
     const { supabase } = await memberAdmin();
     const id = memberId((await params).id);
-    if ((await adminBody(request)).confirm !== id)
+    const input = await adminBody(request);
+    if (input.confirm !== id)
       throw new MemberAdminError("invalidData");
+
+    if (input.retention !== undefined) {
+      const retention = input.retention as Record<string, unknown> | null;
+      if (
+        !retention ||
+        !["legal_obligation", "liability"].includes(String(retention.basis)) ||
+        typeof retention.until !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(retention.until) ||
+        !Array.isArray(retention.documents) ||
+        !Array.isArray(retention.dues) ||
+        ![...retention.documents, ...retention.dues].every((value) => typeof value === "string") ||
+        retention.documents.length + retention.dues.length > 250
+      )
+        throw new MemberAdminError("retentionInvalid");
+      const { error } = await supabase.rpc("prepare_member_retention", {
+        p_id: id,
+        p_basis: retention.basis,
+        p_until: retention.until,
+        p_document_ids: [...new Set(retention.documents)].sort(),
+        p_due_ids: [...new Set(retention.dues.map(memberId))].sort(),
+      });
+      if (error) throw error;
+    }
 
     const plan = () => supabase.rpc("admin_delete_club_member", {
       p_id: id,

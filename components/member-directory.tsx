@@ -199,6 +199,7 @@ export function MemberDirectory({
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteMode, setDeleteMode] = useState<"retain" | "erase">("erase");
   const [revision, setRevision] = useState(0),
     [newMode, setNewMode] = useState<"invitation" | "historical">("invitation");
   const [imported, setImported] = useState<{
@@ -314,6 +315,27 @@ export function MemberDirectory({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+  async function deleteMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!detail) return;
+    const fields = new FormData(event.currentTarget);
+    const id = detail.member.id;
+    const retention = deleteMode === "retain" ? {
+      basis: fields.get("basis"),
+      until: fields.get("until"),
+      documents: fields.getAll("documents"),
+      dues: fields.getAll("dues"),
+    } : undefined;
+    await action(async () => {
+      await post(`/api/admin/members/${id}`, { confirm: id, retention }, "DELETE");
+      navigate("list");
+      setSelected("");
+      setDetail(undefined);
+      setPage(1);
+      setNotice(retention ? m.retentionDone : m.deleted);
+      await changed();
+    });
+  }
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const payload = memberPayload(event.currentTarget);
@@ -1093,13 +1115,71 @@ export function MemberDirectory({
                 {detail.member.web_role !== "admin" && (
                   <section className="member-delete">
                     {confirmDelete ? (
-                      <>
+                      <form className="member-delete-form" onSubmit={deleteMember}>
                         <h3 ref={deleteHeading} tabIndex={-1}>
                           {m.deleteTitle}
                         </h3>
                         <p><strong>{detail.member.full_name}</strong></p>
-                        <p>{m.deleteConsequences}</p>
-                        <p>{m.deleteRetention}</p>
+                        <div className="member-delete-field">
+                          <label htmlFor="member-delete-mode">{m.deleteMode}</label>
+                          <select
+                            id="member-delete-mode"
+                            value={deleteMode}
+                            disabled={busy}
+                            onChange={(event) =>
+                              setDeleteMode(event.target.value === "retain" ? "retain" : "erase")
+                            }
+                          >
+                            {(detail.documents.length > 0 || detail.dues.length > 0) && (
+                              <option value="retain">{m.retainOption}</option>
+                            )}
+                            <option value="erase">{m.eraseOption}</option>
+                          </select>
+                        </div>
+                        {deleteMode === "retain" ? (
+                          <>
+                            <p>{m.retainConsequences}</p>
+                            <div className="member-delete-field">
+                              <label htmlFor="member-retention-basis">{m.retentionBasis}</label>
+                              <select id="member-retention-basis" name="basis" required defaultValue="" disabled={busy}>
+                                <option value="" disabled>{m.retentionChoose}</option>
+                                <option value="legal_obligation">{m.retentionLegal}</option>
+                                <option value="liability">{m.retentionLiability}</option>
+                              </select>
+                            </div>
+                            <div className="member-delete-field">
+                              <label htmlFor="member-retention-until">{m.retentionUntil}</label>
+                              <input id="member-retention-until" name="until" type="date" min={clubToday()} required disabled={busy} />
+                            </div>
+                            {detail.documents.length > 0 && (
+                              <fieldset disabled={busy}>
+                                <legend>{m.documents}</legend>
+                                {detail.documents.map((doc) => (
+                                  <label className="member-delete-check" key={doc.id}>
+                                    <input type="checkbox" name="documents" value={doc.id} />
+                                    <span>{doc.source === "application" ? (doc.kind === "receipt" ? m.receipt : m.form) : doc.filename}</span>
+                                  </label>
+                                ))}
+                              </fieldset>
+                            )}
+                            {detail.dues.length > 0 && (
+                              <fieldset disabled={busy}>
+                                <legend>{m.fees}</legend>
+                                {detail.dues.map((due) => (
+                                  <label className="member-delete-check" key={due.id}>
+                                    <input type="checkbox" name="dues" value={due.id} />
+                                    <span>{due.description} · {due.due_date} · {membershipMoney(Number(due.amount) * 100, locale)}</span>
+                                  </label>
+                                ))}
+                              </fieldset>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <p>{m.deleteConsequences}</p>
+                            <p>{m.deleteRetention}</p>
+                          </>
+                        )}
                         <div className="member-delete-actions">
                           <button
                             type="button"
@@ -1113,33 +1193,24 @@ export function MemberDirectory({
                             {m.deleteCancel}
                           </button>
                           <button
-                            type="button"
+                            type="submit"
                             className="admin-primary member-delete-confirm"
                             disabled={busy}
-                            onClick={() =>
-                              action(async () => {
-                                const id = detail.member.id;
-                                await post(`/api/admin/members/${id}`, { confirm: id }, "DELETE");
-                                navigate("list");
-                                setSelected("");
-                                setDetail(undefined);
-                                setPage(1);
-                                setNotice(m.deleted);
-                                await changed();
-                              })
-                            }
                           >
-                            {busy ? m.loading : m.deleteConfirm}
+                            {busy ? m.loading : deleteMode === "retain" ? m.retainConfirm : m.deleteConfirm}
                           </button>
                         </div>
-                      </>
+                      </form>
                     ) : (
                       <button
                         type="button"
                         ref={deleteTrigger}
                         className="member-back member-delete-link"
                         disabled={busy}
-                        onClick={() => setConfirmDelete(true)}
+                        onClick={() => {
+                          setDeleteMode(detail.documents.length || detail.dues.length ? "retain" : "erase");
+                          setConfirmDelete(true);
+                        }}
                       >
                         {m.deleteTitle}
                       </button>

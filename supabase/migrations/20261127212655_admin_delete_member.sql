@@ -5,6 +5,106 @@ create table private.member_erasures (
 alter table private.member_erasures enable row level security;
 revoke all on private.member_erasures from public,anon,authenticated;
 
+-- Retained evidence is outside the operational census and its API roles.
+create table private.member_retention (
+  member_id uuid primary key,
+  basis text not null check(basis in ('legal_obligation','liability')),
+  retain_until date not null,
+  recorded_at timestamptz not null default now(),
+  document_ids text[] not null,
+  due_ids uuid[] not null,
+  documents jsonb not null,
+  dues jsonb not null
+);
+alter table private.member_retention enable row level security;
+revoke all on private.member_retention from public,anon,authenticated;
+
+create function private.member_file_retained(p_bucket text, p_path text)
+returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select 1 from private.member_retention r
+    where r.documents @> jsonb_build_array(jsonb_build_object('bucket',p_bucket,'path',p_path)));
+$$;
+
+create policy member_retention_files on storage.objects as restrictive for all to authenticated
+  using(not private.member_file_retained(bucket_id,name))
+  with check(not private.member_file_retained(bucket_id,name));
+
+create function private.prepare_member_retention(
+  p_id uuid, p_basis text, p_until date, p_document_ids text[], p_due_ids uuid[]
+) returns void language plpgsql security definer set search_path='' as $$
+declare
+  v_member public.club_members;
+  v_existing private.member_retention;
+  v_role text;
+  v_documents jsonb;
+  v_dues jsonb;
+begin
+  if not private.admin_section_enabled('socis') then raise insufficient_privilege; end if;
+  select * into v_member from public.club_members where id=p_id for update;
+  if not found then return; end if;
+  select role into v_role from public.profiles where id=v_member.profile_id for update;
+  if v_role='admin' then raise insufficient_privilege using message='ADMIN_ACCOUNT_PROTECTED'; end if;
+
+  select * into v_existing from private.member_retention where member_id=p_id;
+  if found then
+    if v_existing.basis is distinct from p_basis or v_existing.retain_until is distinct from p_until
+      or v_existing.document_ids is distinct from p_document_ids or v_existing.due_ids is distinct from p_due_ids then
+      raise exception using errcode='P0001',message='MEMBER_RETENTION_ALREADY_SET';
+    end if;
+    return;
+  end if;
+  if exists(select 1 from private.member_erasures where member_id=p_id) then
+    raise exception using errcode='P0001',message='MEMBER_RETENTION_ALREADY_SET';
+  end if;
+  if p_basis is null or p_basis not in ('legal_obligation','liability')
+    or p_until is null or not isfinite(p_until) or p_until < (now() at time zone 'Europe/Madrid')::date
+    or p_document_ids is null or p_due_ids is null
+    or cardinality(p_document_ids)+cardinality(p_due_ids) not between 1 and 250 then
+    raise invalid_parameter_value using message='MEMBER_RETENTION_INVALID';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object('bucket',files.bucket,'path',files.path) order by files.id),'[]'::jsonb)
+  into v_documents
+  from (
+    select d.id::text as id,'club-documents'::text as bucket,d.storage_path as path
+      from public.club_member_documents d where d.member_id=p_id
+    union all
+    select v.id,'membership-documents',v.path from public.membership_applications a
+      cross join lateral (values ('application-document',a.document_path),('application-receipt',a.receipt_path)) v(id,path)
+      where a.user_id=v_member.profile_id
+  ) files
+  join storage.objects o on o.bucket_id=files.bucket and o.name=files.path
+  where files.id=any(p_document_ids);
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',q.id,'amount',q.amount,'due_date',q.due_date,'status',q.status,'season',q.season
+  ) order by q.id),'[]'::jsonb)
+  into v_dues from public.club_dues q where q.member_id=p_id and q.id=any(p_due_ids);
+
+  if jsonb_array_length(v_documents)<>cardinality(p_document_ids)
+    or jsonb_array_length(v_dues)<>cardinality(p_due_ids) then
+    raise invalid_parameter_value using message='MEMBER_RETENTION_INVALID';
+  end if;
+
+  insert into private.member_retention(member_id,basis,retain_until,document_ids,due_ids,documents,dues)
+  values(p_id,p_basis,p_until,p_document_ids,p_due_ids,v_documents,v_dues);
+  insert into private.member_erasures(member_id) values(p_id);
+end;
+$$;
+
+create function public.prepare_member_retention(
+  p_id uuid, p_basis text, p_until date, p_document_ids text[], p_due_ids uuid[]
+) returns void language sql security invoker set search_path='' as $$
+  select private.prepare_member_retention(p_id,p_basis,p_until,p_document_ids,p_due_ids);
+$$;
+
+revoke all on function private.member_file_retained(text,text),
+  private.prepare_member_retention(uuid,text,date,text[],uuid[]),
+  public.prepare_member_retention(uuid,text,date,text[],uuid[]) from public,anon,authenticated;
+grant execute on function private.member_file_retained(text,text),
+  private.prepare_member_retention(uuid,text,date,text[],uuid[]),
+  public.prepare_member_retention(uuid,text,date,text[],uuid[]) to authenticated;
+
 create function private.member_owns_file(p_member uuid, p_profile uuid, p_bucket text, p_path text)
 returns boolean language sql stable security definer set search_path='' as $$
   select case p_bucket
@@ -72,6 +172,7 @@ begin
     return query select o.bucket_id,o.name from storage.objects o
       where o.bucket_id in ('club-documents','membership-documents')
         and private.member_owns_file(p_id,v_member.profile_id,o.bucket_id,o.name)
+        and not private.member_file_retained(o.bucket_id,o.name)
       order by o.bucket_id,o.name limit 100;
     return;
   end if;
@@ -79,6 +180,7 @@ begin
   if not exists(select 1 from private.member_erasures where member_id=p_id) or exists(
     select 1 from storage.objects o where o.bucket_id in ('club-documents','membership-documents')
       and private.member_owns_file(p_id,v_member.profile_id,o.bucket_id,o.name)
+      and not private.member_file_retained(o.bucket_id,o.name)
   ) then
     raise exception using errcode='P0001', message='MEMBER_DELETE_FILES_PENDING';
   end if;

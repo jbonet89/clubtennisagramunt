@@ -38,6 +38,10 @@ export function memberFailure(error: unknown) {
     return json({ error: "adminAccountProtected" }, 403);
   if (e?.message === "MEMBER_DELETE_FILES_PENDING")
     return json({ error: "deleteIncomplete" }, 409);
+  if (e?.message === "MEMBER_RETENTION_INVALID")
+    return json({ error: "retentionInvalid" }, 400);
+  if (e?.message === "MEMBER_RETENTION_ALREADY_SET")
+    return json({ error: "retentionAlreadySet" }, 409);
   if (e?.code === "42501") return json({ error: "forbidden" }, 403);
   if (e?.message === "INVITATION_RATE_LIMIT")
     return json({ error: "inviteRate" }, 429);

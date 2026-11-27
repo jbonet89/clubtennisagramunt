@@ -26,13 +26,18 @@ export default async function Page({searchParams}:{searchParams:Promise<{view?:s
   for(const view of (process.env.MEMBER_DIRECTORY_ONLY ? ["admin"] : ["application","submitted","changes","admin","member"])){
    const page=await browser.newPage({viewport:{width,height}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
    let current=view==='submitted'?{...application}:view==='changes'?{...application,status:'changes_requested',review_note:'Aporta una còpia llegible.'}:null;
-   let adminApplications=structuredClone(applications);let directory=structuredClone(adminData);let savedSubmission, signedUpload;
+   let adminApplications=structuredClone(applications);let directory=structuredClone(adminData);let savedSubmission, signedUpload, removedMember;
    await page.route('**/api/bookings?**',r=>r.fulfill({json:{occupied:[]}}));
    await page.route('**/api/admin',async route=>{if(route.request().method()==='GET')return route.fulfill({json:directory});const b=route.request().postDataJSON();if(b.section==='socis')directory.socis=directory.socis.map(r=>r.id===b.id?{...r,...b}:r);return route.fulfill({json:{ok:true}});});
    await page.route('**/api/admin/members**',async route=>{
     const u=new URL(route.request().url()),parts=u.pathname.split('/');const id=parts[4];
     if(!id){const q=(u.searchParams.get('q')||'').toLowerCase();const rows=directory.socis.filter(m=>(m.full_name+' '+m.email).toLowerCase().includes(q)&&(!u.searchParams.get('documents')||(u.searchParams.get('documents')==='yes'?m.document_count>0:m.document_count===0))&&(!u.searchParams.get('quota')||m.quota_status===u.searchParams.get('quota'))&&(!u.searchParams.get('status')||m.status===u.searchParams.get('status')));return route.fulfill({json:{members:rows,total:rows.length}});}
     if(route.request().method()==='PATCH'){const b=route.request().postDataJSON();directory.socis=directory.socis.map(m=>m.id===id?{...m,...b,updated_at:new Date().toISOString()}:m);return route.fulfill({json:{ok:true}});}
+    if(route.request().method()==='DELETE'){
+      removedMember=route.request().postDataJSON();
+      directory.socis=directory.socis.filter(member=>member.id!==id);
+      return route.fulfill({json:{ok:true}});
+    }
     const member=directory.socis.find(m=>m.id===id);return route.fulfill({json:{member,documents:[{id:'application-document',filename:'Formulari.pdf',kind:'form',source:'application',created_at:'2026-11-02'},{id:'manual-document',filename:'Mandat SEPA signat.pdf',kind:'mandate',source:'manual',created_at:'2026-11-02'}],dues:[{id:'due-1',member_id:id,description:'Quota anual 2026',amount:65,due_date:'2026-11-02',status:'paid',season:'2026'}]}});
    });
    await page.route('**/api/members',route=>{const b=route.request().postDataJSON();directory.profiles=directory.profiles.map(p=>p.id===b.userId?{...p,role:'member',member_active:b.active}:p);return route.fulfill({json:{ok:true}});});
@@ -87,6 +92,26 @@ export default async function Page({searchParams}:{searchParams:Promise<{view?:s
     await page.locator('.directory-filters select').nth(1).selectOption('yes');
     await page.waitForFunction(()=>document.querySelectorAll('.directory-table tbody tr').length===1);
     await page.screenshot({path:`artifacts/membership-design/member-directory-${size}.png`,fullPage:true});
+     await page.getByRole('button',{name:'Obrir fitxa · Carme Balcells Puig',exact:true}).click();
+     const offboarding=page.locator('.member-delete');
+     await offboarding.getByRole('button',{name:'Gestiona la baixa',exact:true}).click();
+     await offboarding.getByLabel('Acció',{exact:true}).selectOption('erase');
+     await offboarding.getByRole('button',{name:'Elimina definitivament',exact:true}).waitFor();
+     await offboarding.getByRole('button',{name:'Cancel·la',exact:true}).click();
+     if(removedMember)throw Error('Cancellation removed the member');
+     await offboarding.getByRole('button',{name:'Gestiona la baixa',exact:true}).click();
+     if(await offboarding.getByLabel('Acció',{exact:true}).inputValue()!=='retain')throw Error('Retention is not the default when evidence exists');
+     await offboarding.getByLabel('Motiu de conservació',{exact:true}).selectOption('legal_obligation');
+     await offboarding.getByLabel('Conserva fins al',{exact:true}).fill('2099-12-31');
+     await offboarding.getByLabel('Mandat SEPA signat.pdf',{exact:true}).check();
+     await offboarding.getByLabel(/Quota anual 2026/).check();
+     await offboarding.screenshot({path:`artifacts/membership-design/member-retention-${size}.png`});
+     await offboarding.getByRole('button',{name:'Confirma la baixa',exact:true}).click();
+     await page.getByText('Baixa completada.',{exact:false}).waitFor();
+     const archive=removedMember?.retention;
+     if(removedMember?.confirm!=='m2'||archive?.basis!=='legal_obligation'||archive?.until!=='2099-12-31'||
+       archive?.documents?.join()!=='manual-document'||archive?.dues?.join()!=='due-1')throw Error('Wrong evidence selected for retention');
+     await page.getByRole('button',{name:'Obrir fitxa · Carme Balcells Puig',exact:true}).waitFor({state:'hidden'});
     await page.goto(url+'?view=admin&tab=permisos');
     await page.getByRole('button',{name:'Activar compte web',exact:true}).click();
     await page.getByText('Compte web actiu',{exact:true}).waitFor();
