@@ -4,6 +4,7 @@ import { hasLocale } from "next-intl";
 import { routing } from "@/i18n/routing";
 import { getMemberCopy } from "@/messages/members";
 import { getMemberSession } from "@/lib/member-server";
+import { adminPortalHref, getAdminTab, getMemberReturn } from "@/lib/admin";
 import { MemberShell } from "@/components/member-shell";
 import { BookingDashboard } from "@/components/booking-dashboard";
 import type { Booking, ClubSettings, Court, Profile } from "@/lib/bookings";
@@ -22,13 +23,13 @@ export default async function MemberPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ section?: string }>;
+  searchParams: Promise<{ section?: string; tab?: string; from?: string }>;
 }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   const { supabase, profile } = await getMemberSession();
   if (!profile) redirect(`/${locale}/acces`);
-  const requested = (await searchParams).section;
+  const { section: requested, tab, from } = await searchParams;
   const active =
     profile.member_active && ["member", "admin"].includes(profile.role);
   const isAdmin = profile.role === "admin" && profile.member_active;
@@ -96,16 +97,24 @@ export default async function MemberPage({
     }),
   );
   const copy = getMemberCopy(locale);
+  const administration =
+    section === "administration"
+      ? { tab: getAdminTab(tab), returnSection: getMemberReturn(from) }
+      : undefined;
+  const memberHref = administration
+    ? adminPortalHref(administration.tab, administration.returnSection)
+    : "/socis?section=" + section;
   return (
     <MemberShell
       locale={locale}
       section="socis"
-      memberSection={section}
+      memberHref={memberHref}
       memberName={profile.full_name}
       copy={copy}
     >
       <BookingDashboard
         section={section}
+        administration={administration}
         locale={locale}
         copy={copy}
         profile={profile}

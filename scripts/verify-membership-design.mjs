@@ -15,8 +15,9 @@ let server,browser;
 try{
  await mkdir(preview,{recursive:true});await mkdir("artifacts/membership-design",{recursive:true});
  await writeFile(`${preview}/page.tsx`,`import {BookingDashboard} from '@/components/booking-dashboard';
-import {MemberShell} from '@/components/member-shell';import {getMemberCopy} from '@/messages/members';
-export default async function Page({searchParams}:{searchParams:Promise<{view?:string;lang?:string}>}){const p=await searchParams;const view=p.view??'application';const locale=(p.lang??'ca') as 'ca'|'es'|'en';const profile={id:'10000000-0000-4000-8000-000000000001',full_name:'Marc Soler Puig',email:'marc@example.test',role:view==='admin'?'admin':view==='member'?'member':'guest',member_active:view==='admin'||view==='member'};const section=view==='admin'?'administration':view==='member'?'reserve':'account';const copy=getMemberCopy(locale);const settings=${JSON.stringify(settings)};const application=view==='submitted'?${JSON.stringify(application)}:view==='changes'?{...${JSON.stringify(application)},status:'changes_requested',review_note:'Aporta una còpia llegible.'}:null;return <MemberShell locale={locale} section="socis" copy={copy} memberName={profile.full_name}><BookingDashboard locale={locale} section={section} copy={copy} profile={profile} courts={[{id:'court',name:'Pista 1',surface:'clay',status:'active'}]} settings={{opening_minute:420,closing_minute:1380,booking_horizon_days:14}} initialBookings={[]} initialMembers={[]} membership={!profile.member_active?{settings,application:application as any}:undefined}/></MemberShell>;}`);
+import {MemberShell} from '@/components/member-shell';import {getAdminTab} from '@/lib/admin';
+import {getMemberCopy} from '@/messages/members';
+export default async function Page({searchParams}:{searchParams:Promise<{view?:string;lang?:string;tab?:string}>}){const p=await searchParams;const view=p.view??'application';const locale=(p.lang??'ca') as 'ca'|'es'|'en';const profile={id:'10000000-0000-4000-8000-000000000001',full_name:'Marc Soler Puig',email:'marc@example.test',role:view==='admin'?'admin':view==='member'?'member':'guest',member_active:view==='admin'||view==='member'};const section=view==='admin'?'administration':view==='member'?'reserve':'account';const copy=getMemberCopy(locale);const settings=${JSON.stringify(settings)};const application=view==='submitted'?${JSON.stringify(application)}:view==='changes'?{...${JSON.stringify(application)},status:'changes_requested',review_note:'Aporta una còpia llegible.'}:null;return <MemberShell locale={locale} section="socis" copy={copy} memberName={profile.full_name}><BookingDashboard locale={locale} section={section} administration={view==='admin'?{tab:getAdminTab(p.tab),returnSection:"reserve"}:undefined} copy={copy} profile={profile} courts={[{id:'court',name:'Pista 1',surface:'clay',status:'active'}]} settings={{opening_minute:420,closing_minute:1380,booking_horizon_days:14}} initialBookings={[]} initialMembers={[]} membership={!profile.member_active?{settings,application:application as any}:undefined}/></MemberShell>;}`);
  server=spawn(process.execPath,["node_modules/next/dist/bin/next","dev","--hostname","127.0.0.1","--port","3109"],{stdio:"ignore",windowsHide:true,env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:"http://127.0.0.1:1",NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fixture-key"}});
  const url="http://127.0.0.1:3109/ca/membership-verification";
  for(let i=0;i<90;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,1000));}
@@ -69,7 +70,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{view?:s
     page.once('dialog',d=>d.accept());await card.getByRole('button',{name:'Valida el pagament i activa el soci',exact:true}).click();
     await page.getByRole('button',{name:'Totes les altes',exact:true}).click();
     await page.getByTestId('application-'+application.id).getByText('Alta aprovada',{exact:true}).waitFor();
-    await page.getByRole('button',{name:'Socis',exact:true}).click();
+    await page.goto(url+'?view=admin&tab=socis');
     await page.getByRole('searchbox').fill('Carme');
     await page.waitForFunction(()=>document.querySelectorAll('.directory-table tbody tr').length===1);
     await page.getByRole('button',{name:'Obrir fitxa · Carme Balcells Puig',exact:true}).click();
@@ -84,7 +85,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{view?:s
     await page.locator('.directory-filters select').nth(1).selectOption('yes');
     await page.waitForFunction(()=>document.querySelectorAll('.directory-table tbody tr').length===1);
     await page.screenshot({path:`artifacts/membership-design/member-directory-${size}.png`,fullPage:true});
-    await page.getByRole('button',{name:'Permisos',exact:true}).click();
+    await page.goto(url+'?view=admin&tab=permisos');
     await page.getByRole('button',{name:'Activar compte web',exact:true}).click();
     await page.getByText('Compte web actiu',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Desactivar compte web',exact:true}).click();

@@ -1,8 +1,11 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import {
   IconUsers,
+  IconUser,
+  IconDots,
+  IconLayoutDashboard,
   IconCalendarEvent,
   IconUserPlus,
   IconCash,
@@ -16,7 +19,8 @@ import {
   IconSettings,
   IconArrowUpRight,
 } from "@tabler/icons-react";
-import { adminSections, type AdminSection } from "@/lib/admin";
+import { adminPortalHref, type AdminSection, type AdminTab, type MemberReturnSection } from "@/lib/admin";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { membershipCopy } from "@/messages/membership";
 import { administrationCopy } from "@/messages/administration";
@@ -68,11 +72,23 @@ function exportCsv(rows: unknown[][], filename: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
+const primaryTabs = ["resum", "socis", "esdeveniments"] as const;
+const secondaryTabs = ["families", "convidats", "permisos"] as const;
+
+export function AdminPanel({
+  locale,
+  tab: section,
+  returnSection,
+}: {
+  locale: Locale;
+  tab: AdminSection;
+  returnSection: MemberReturnSection;
+}) {
+  const router = useRouter();
+  const moreMenu = useRef<HTMLDivElement>(null);
   const t = administrationCopy[locale];
   const [data, setData] = useState<Data>();
   const [membership, setMembership] = useState<MembershipData>();
-  const [section, setSection] = useState<AdminSection>("resum");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
@@ -91,7 +107,7 @@ export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
     esdeveniments: eventCopy[locale].admin,
   };
   const icons = {
-    resum: IconHome,
+    resum: IconLayoutDashboard,
     socis: IconUsers,
     families: IconHome,
     documents: IconFileText,
@@ -163,15 +179,38 @@ export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
     const values = Object.fromEntries(new FormData(e.currentTarget));
     await save({ ...values, section, id: edit?.id });
   }
-  function navigate(value: AdminSection) {
-    setSection(value);
-    if (value === "socis") setDirectorySelection("");
+  useEffect(() => {
+    if (section !== "socis") setDirectorySelection("");
     setEdit(null);
     setComposer(false);
     setSearch("");
     setStatusFilter("");
+  }, [section]);
+
+  function isEnabled(tab: AdminSection) {
+    return data?.sections.some((item) => item.id === tab && item.enabled);
   }
-  const enabled = data?.sections.some((s) => s.id === section && s.enabled);
+
+  const enabled = isEnabled(section);
+  const visibleSecondary = secondaryTabs.filter(isEnabled);
+
+  function navigationLink(tab: AdminTab, placement?: "desktop" | "overflow") {
+    const Icon = icons[tab];
+    return (
+      <Link
+        key={tab}
+        data-tab={tab}
+        href={adminPortalHref(tab, returnSection)}
+        className={placement === "desktop" ? "admin-desktop-link" : undefined}
+        aria-current={section === tab ? "page" : undefined}
+        onClick={placement === "overflow" ? () => moreMenu.current?.hidePopover() : undefined}
+        prefetch={false}
+      >
+        <Icon size={18} aria-hidden="true" />
+        <span>{labels[tab]}</span>
+      </Link>
+    );
+  }
   const statusName = (status: string) =>
     ({
       active: t.activeStatus,
@@ -280,8 +319,8 @@ export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
                     type="button"
                     aria-label={`${t.edit} · ${row.full_name}`}
                     onClick={() => {
-                      setSection("socis");
                       setDirectorySelection(row.id);
+                      router.push(adminPortalHref("socis", returnSection));
                     }}
                   >
                     <IconPencil size={17} aria-hidden="true" />
@@ -295,7 +334,7 @@ export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
       </div>
     );
   }
-  return (
+  const content = (
     <section className="admin-app internal-administration" aria-label={t.title}>
       <header className="admin-overview-heading">
         <div>
@@ -303,25 +342,6 @@ export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
           <p>{t.intro}</p>
         </div>
       </header>
-      <nav className="admin-section-navigation" aria-label={t.title}>
-        {Object.keys(adminSections).map((key) => {
-          const id = key as AdminSection;
-          const Icon = icons[id];
-          return (
-            data?.sections.some((s) => s.id === id && s.enabled) && (
-              <button
-                type="button"
-                key={id}
-                aria-current={section === id ? "page" : undefined}
-                onClick={() => navigate(id)}
-              >
-                <Icon size={16} aria-hidden="true" />
-                {labels[id]}
-              </button>
-            )
-          );
-        })}
-      </nav>
       {error && <p role="alert">{error}</p>}
       {!data && !error && <p role="status">{t.loading}</p>}
       {data && !enabled && <p className="admin-empty">{t.disabled}</p>}
@@ -350,7 +370,7 @@ export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
                 <section className="admin-register-section">
                   <header>
                     <h3>{t.register}</h3>
-                    <button type="button" onClick={() => navigate("socis")}>
+                    <button type="button" onClick={() => router.push(adminPortalHref("socis", returnSection))}>
                       {t.viewAll}
                       <IconArrowUpRight size={15} aria-hidden="true" />
                     </button>
@@ -761,5 +781,35 @@ export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
         </details>
       )}
     </section>
+  );
+
+  return (
+    <>
+      <nav className="member-navigation admin-navigation" aria-label={t.navigation}>
+        <Link href={"/socis?section=" + returnSection} className="admin-return-link">
+          <IconUser size={18} aria-hidden="true" />
+          <span>{t.memberArea}</span>
+        </Link>
+        {primaryTabs.filter(isEnabled).map((tab) => navigationLink(tab))}
+        {visibleSecondary.map((tab) => navigationLink(tab, "desktop"))}
+        {visibleSecondary.length > 0 && (
+          <>
+            <button
+              type="button"
+              className="admin-more-trigger"
+              popoverTarget="admin-more"
+              data-active={visibleSecondary.some((tab) => tab === section)}
+            >
+              <IconDots size={18} aria-hidden="true" />
+              <span>{t.more}</span>
+            </button>
+            <div id="admin-more" className="admin-more-menu" popover="auto" ref={moreMenu}>
+              {visibleSecondary.map((tab) => navigationLink(tab, "overflow"))}
+            </div>
+          </>
+        )}
+      </nav>
+      <div className="member-content">{content}</div>
+    </>
   );
 }

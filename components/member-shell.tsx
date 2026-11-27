@@ -8,14 +8,14 @@ export function MemberShell({
   children,
   locale,
   section,
-  memberSection,
+  memberHref,
   copy,
   memberName,
 }: {
   children: React.ReactNode;
   locale: Locale;
   section: "acces" | "socis";
-  memberSection?: string;
+  memberHref?: string;
   copy: MemberCopy;
   memberName?: string;
 }) {
@@ -38,7 +38,7 @@ export function MemberShell({
               <Link
                 key={language}
                 locale={language}
-                href={`/${section}${memberSection ? `?section=${memberSection}` : ""}`}
+                href={memberHref ?? "/" + section}
                 lang={language}
                 aria-current={locale === language ? "page" : undefined}
               >

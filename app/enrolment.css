@@ -958,18 +958,14 @@
   .member-workspace[data-member-active="false"] {
     padding-bottom: 0;
   }
-  .member-app .member-workspace[data-admin="true"] .member-navigation {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+  .member-workspace[data-admin="true"] .member-navigation {
+    display: flex;
+  }
+  .member-workspace[data-admin="true"] .member-navigation [data-nav="administration"] {
+    min-width: max-content;
   }
   .member-workspace[data-admin="true"] .member-navigation [data-nav="more"] {
     display: none;
-  }
-  .member-app .member-workspace[data-admin="true"] .member-navigation a,
-  .member-workspace[data-admin="true"]
-    .member-navigation
-    [data-nav="administration"]
-    span {
-    font-size: 10px;
   }
 }
 @media (max-width: 760px) {

@@ -3,6 +3,7 @@
 import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconChevronDown, IconArrowUpRight, IconSettings } from "@tabler/icons-react";
 import { BookingTimePicker } from "./booking-time-picker";
 import { MemberBookingAside, CourtCare } from "./member-booking-aside";
+import { administrationCopy } from "@/messages/administration";
 import { activityCopy } from "@/messages/activity";
 import { portalCopy } from "@/messages/portal";
 import { BookingParticipants, participantCopy } from "./booking-participants";
@@ -10,6 +11,7 @@ import type { Participant } from "@/lib/bookings";
 import { useEffect, useState, type FormEvent } from "react";
 import { DateTime } from "luxon";
 import { IconCalendar as CalendarDays, IconCheck as Check, IconCopy as Copy, IconLogout as LogOut, IconBrandWhatsapp as MessageCircle, IconPlus as Plus, IconRefresh as RefreshCw, IconUsers as Users, IconUser as UserRound } from "@tabler/icons-react";
+import { adminPortalHref, getMemberReturn, type AdminTab, type MemberReturnSection } from "@/lib/admin";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import type { MemberCopy } from "@/messages/members";
@@ -44,6 +46,7 @@ import type { MembershipData } from "./membership-data";
 
 export function BookingDashboard({
   section,
+  administration,
   locale,
   copy,
   profile,
@@ -54,6 +57,7 @@ export function BookingDashboard({
   membership,
 }: {
   section: "reserve" | "bookings" | "members" | "account" | "matches" | "more" | "administration";
+  administration?: { tab: AdminTab; returnSection: MemberReturnSection };
   locale: Locale;
   copy: MemberCopy;
   profile: Profile;
@@ -294,8 +298,17 @@ export function BookingDashboard({
       icon: Plus,
     },
     { id: "account", label: copy.accountNav, icon: UserRound },
-    ...(profile.role === "admin" && active ? [{id:"administration",label:locale==="es"?"Administración":locale==="en"?"Administration":"Administració",icon:IconSettings}]:[]),
+    ...(profile.role === "admin" && active ? [{id:"administration",label:administrationCopy[locale].navigation,icon:IconSettings}]:[]),
   ];
+  if (administration && profile.role === "admin" && active) {
+    return (
+      <div className="member-workspace" data-section="administration">
+        <BookingReminders bookings={bookings} userId={profile.id} />
+        <AdminPanel locale={locale} {...administration} />
+      </div>
+    );
+  }
+
   return (
     <div className="member-workspace" data-section={section} data-member-active={active?"true":"false"} data-admin={profile.role==="admin"&&active?"true":undefined}>
       <BookingReminders bookings={bookings} userId={profile.id} />
@@ -306,7 +319,7 @@ export function BookingDashboard({
             <Link
               key={id}
               data-nav={id}
-              href={`/socis?section=${id}`}
+              href={id === "administration" ? adminPortalHref("resum", getMemberReturn(section)) : "/socis?section=" + id}
               aria-current={section === id ? "page" : undefined}
             >
               <Icon size={21} aria-hidden="true" />
@@ -315,10 +328,9 @@ export function BookingDashboard({
           ))}
       </nav>
       <div className="member-content" key={section}>
-        {!(section==="account"&&!active&&membership)&&section!=="administration" && <h1 className="member-section-heading">
+        {!(section==="account"&&!active&&membership) && <h1 className="member-section-heading">
           {section === "matches" ? activityCopy[locale].title : section === "reserve" ? portal.reserve : navigation.find((item) => item.id === section)?.label}
         </h1>}
-        {section === "administration" && profile.role === "admin" && active && <AdminPanel locale={locale}/>}
         {section === "reserve" && <p className="portal-intro">{portal.hello}, {profile.full_name}</p>}
         {section === "matches" && active && (
           <MemberActivity bookings={bookings} locale={locale} />

@@ -220,7 +220,11 @@ test("la junta activa, revoca i delega administradors amb correu confirmat", asy
 }, info) => {
   await login(page, fixture!.users.admin);
   await page.getByRole("navigation",{name:"Navegació de socis"}).getByRole("link",{name:"Administració",exact:true}).click();
-  await page.getByRole("button",{name:"Permisos",exact:true}).click();
+  const administration = page.getByRole("navigation", { name: "Administració" });
+  if (info.project.name === "mobile") {
+    await administration.getByRole("button", { name: "Més", exact: true }).click();
+  }
+  await administration.getByRole("link", { name: "Permisos", exact: true }).click();
   const target =
     fixture!.users[
       info.project.name === "desktop" ? "approvalDesktop" : "approvalMobile"
