@@ -51,10 +51,17 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
       await bookingResponse;
       return route.fulfill({status:201,json:{booking:{id:"new-booking",court_id:submitted.courtId,court_name:"Pista 3",players:submitted.players,start_time:submitted.startTime,end_time:DateTime.fromISO(submitted.startTime).plus({minutes:submitted.duration}).toISO(),status:"confirmed",payment_status:"free_member",match_format:submitted.matchFormat,participants:submitted.participants}}});
     });
-    await page.route("**/api/members?**",route=>route.fulfill({json:{members:[{id:"30000000-0000-4000-8000-000000000001",full_name:"Joan Puig"}]}}));
+    let searchAttempts = 0;
+    await page.route("**/api/members?**", route => {
+      const query = new URL(route.request().url()).searchParams.get("q");
+      const joan = { id: "30000000-0000-4000-8000-000000000001", full_name: "Joan Puig" };
+      if (query === "Joan" && ++searchAttempts === 1) return route.fulfill({ status: 503 });
+      return route.fulfill({ json: { members: query === "Joan" ? [joan] : [] } });
+    });
     await page.route("**/api/admin",route=>route.fulfill({json:{sections:[{id:"resum",enabled:true},{id:"convidats",enabled:true}],convidats:[{name:"Marta Rius",appearances:3,last_played:"2026-10-30T08:00:00Z"}]}}));
     await page.route("**/api/activity",route=>route.fulfill({json:{results:[{booking_id:"historical",sets:[[6,4],[6,3]]}]}}));
     await page.goto(url);
+    await page.locator(".next-match-new").click();
     const tomorrow = DateTime.now().setZone("Europe/Madrid").setLocale("ca").plus({days:1});
     const quickDays = page.getByRole("group", { name: "Data de joc" });
     const moreDays = quickDays.getByRole("button", { name: /^Altres dates/ });
@@ -93,15 +100,44 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     if (await moreDays.getAttribute("aria-pressed") !== "true") throw Error("Other dates tile must show selection");
     const date = tomorrow.toLocaleString({weekday: "long", day: "numeric", month: "long"});
     await quickDays.getByRole("button", {name: date, exact: true}).click();
-    await page.getByRole("button",{name:"Dobles · 4",exact:true}).click();
-    if(await page.locator('.participant-row').count()!==3) throw Error("Doubles needs three additional players");
-    await page.getByLabel("Cerca un soci pel nom").nth(0).fill("Joan");
-    await page.getByRole("button",{name:"Joan Puig",exact:true}).click();
-    for(const [i,guest] of [[1,"Marta Rius"],[2,"Pau Vila"]]) {
-      const row=page.locator('.participant-row').nth(i);
-      await row.locator('select').selectOption('guest');
-      await row.locator('input').fill(guest);
+    const roster = page.getByRole("region", { name: "Participants" });
+    await roster.getByText("1 de 2 afegits", { exact: true }).waitFor();
+    await roster.screenshot({ path: `artifacts/portal/participants-singles-${name}.png` });
+    await roster.getByRole("button", { name: "Dobles · 4", exact: true }).click();
+    const rows = roster.locator(".participant-row");
+    if (await rows.count() !== 3) throw Error("Doubles needs three additional players");
+    await roster.getByText("1 de 4 afegits", { exact: true }).waitFor();
+    const search = roster.getByRole("searchbox", { name: "Cerca un soci pel nom" });
+    await search.fill("Joan");
+    await roster.getByText("No s’ha pogut cercar.", { exact: true }).waitFor();
+    await roster.getByRole("button", { name: "Torna-ho a provar" }).click();
+    const result = roster.getByRole("button", { name: "Joan Puig", exact: true });
+    await result.waitFor();
+    await roster.evaluate(el => el.scrollIntoView({ block: "center" }));
+    await roster.screenshot({ path: `artifacts/portal/participants-search-${name}.png` });
+    await search.press("Tab");
+    if (!await result.evaluate(el => el === document.activeElement)) throw Error("Search results must be reachable by keyboard");
+    await result.press("Enter");
+    await roster.getByText("2 de 4 afegits", { exact: true }).waitFor();
+    const edit = rows.first().getByRole("button", { name: /Canvia/ });
+    if (!await edit.evaluate(el => el === document.activeElement)) throw Error("Choosing a member must restore focus to their row");
+    await edit.click();
+    if (await search.inputValue() !== "Joan Puig") throw Error("Editing must preserve the chosen member");
+    await rows.first().getByRole("button", { name: /Fet/ }).click();
+    for (const [i, guest] of [[1, "Marta Rius"], [2, "Pau Vila"]]) {
+      const row = rows.nth(i);
+      await row.getByRole("button", { name: /Afegeix/ }).click();
+      if (i === 1) {
+        await search.fill("Joan");
+        await roster.getByText("No s’han trobat socis disponibles.").waitFor();
+        if (await result.count()) throw Error("An added member must be excluded");
+      }
+      await row.getByRole("combobox", { name: "Tipus de jugador" }).selectOption("guest");
+      await row.getByLabel("Nom i cognoms del convidat", { exact: true }).fill(guest);
+      await row.getByRole("button", { name: /Fet/ }).click();
     }
+    await roster.getByText("4 de 4 afegits", { exact: true }).waitFor();
+    await roster.screenshot({ path: `artifacts/portal/participants-doubles-${name}.png` });
     const slot = (start) => blocks.locator("button").filter({hasText: new RegExp(`^${start}$`)});
     const selectedBlocks = () => blocks.locator("[data-in-selection=true]").allTextContents();
     await slot("08:00").waitFor();
@@ -185,7 +221,7 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     await receipt.getByRole("button", {name: "Fer una nova reserva"}).click();
     await submit.waitFor();
     if (await receipt.isVisible() || await submit.isEnabled()) throw Error("New booking must return to a fresh form");
-    if (!await page.getByRole("heading", {level: 1, name: "Reservar pista"}).evaluate(el => document.activeElement === el)) throw Error("New booking must restore focus to the form view");
+    if (!await page.locator("#new-booking-title").evaluate(el => document.activeElement === el)) throw Error("New booking must restore focus to the form view");
     if (await page.getByRole("combobox", {name:"Durada", exact:true}).inputValue() !== "60") throw Error("New booking must reset the duration");
     if (await page.locator(".court-options button").first().getAttribute("aria-pressed") !== "true" || await dateTiles.first().getAttribute("aria-pressed") !== "true") throw Error("New booking must reset court and day");
     if (await page.locator(".participant-row").count() !== 1 || await page.getByLabel("Cerca un soci pel nom").inputValue() !== "") throw Error("New booking must clear participants");
@@ -225,6 +261,18 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
       await page.goto(url+'?section=matches&lang='+lang);
       await page.getByRole('heading',{name:title,exact:true}).waitFor();
     }
+    if (name === "mobile") {
+      await page.setViewportSize({ width: 320, height: 700 });
+      for (const [lang, title] of [["es", "Participantes"], ["en", "Participants"]]) {
+        await page.goto(url + "?lang=" + lang);
+        await page.locator(".next-match-new").click();
+        const narrowRoster = page.getByRole("region", { name: title });
+        await narrowRoster.waitFor();
+        const overflow = await narrowRoster.evaluate(el => el.scrollWidth > el.clientWidth);
+        if (overflow) throw Error(`Participant controls overflow at 320px in ${lang}`);
+      }
+      await page.setViewportSize({ width, height });
+    }
     await page.goto(url+'?section=admin');
     await page.getByText('Marta Rius',{exact:true}).waitFor();
     const downloadPromise=page.waitForEvent('download');
@@ -235,7 +283,7 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:`artifacts/portal/guests-${name}.png`,fullPage:true});
     if(errors.length) throw Error(errors.join('\n'));
-    console.log(`${name}: monthly calendar, availability legend, 60/90-minute highlighting, conflicts/closing, collapse/Escape, blue Quick, booking confirmation, new booking reset, history and results OK`);
+    console.log(`${name}: monthly calendar, availability legend, 60/90-minute highlighting, conflicts/closing, collapse/Escape, blue Quick, participant search and editing, booking confirmation, new booking reset, history and results OK`);
     await page.close();
   }
 } finally {

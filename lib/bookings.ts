@@ -20,6 +20,11 @@ export type OccupiedSlot = {
   mine?: boolean;
 };
 export type Participant = { kind: "member" | "guest"; member_id?: string; name: string };
+export function isParticipantReady(participant: Participant) {
+  return participant.kind === "member"
+    ? Boolean(participant.member_id)
+    : participant.name.trim().length >= 2;
+}
 export type Booking = {
   match_format?: "singles" | "doubles" | null;
   participants?: Participant[];

@@ -450,18 +450,9 @@
 .quick-days {display:flex;gap:8px;margin:0 0 24px;}
 .quick-days>button {display:grid;gap:4px;flex:1;max-width:88px;min-height:70px;padding:10px;background:#f0eee8;border-radius:8px;cursor:pointer;}
 .quick-days>button strong {font-size:23px;}
-.quick-days>button[aria-pressed=true],.format-control button[aria-pressed=true],.slot-options button[aria-pressed=true] {background:#001f9d;color:white;border-color:#001f9d;}
+.quick-days>button[aria-pressed=true],.slot-options button[aria-pressed=true] {background:#001f9d;color:white;border-color:#001f9d;}
 .slot-options {display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:24px 0;max-height:300px;overflow:auto;scrollbar-color:#757686 #f0eee8;}
 .slot-options button {display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:10px;border:1px solid #c5c5d8;border-radius:8px;background:#fbf9f3;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums;}
-.booking-players {margin:30px 0;border-top:1px solid #e4e2dd;padding-top:24px;}
-.booking-players h3 {display:flex;align-items:center;gap:10px;font-size:21px;margin-bottom:18px;}
-.format-control {display:flex;gap:8px;}
-.format-control button {min-height:46px;padding:10px 20px;border:1px solid #757686;border-radius:8px;cursor:pointer;}
-.participant-self {display:flex;align-items:center;gap:10px;padding:18px 0;color:#444655;}
-.participant-row {display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid #e4e2dd;}
-.participant-row label {display:grid;gap:8px;font-size:13px;}
-.member-search label svg {display:none;}
-.member-search>button {display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;padding:10px;background:#f0eee8;border-bottom:1px solid #c5c5d8;cursor:pointer;}
 .booking-summary {background:#f5f3ed;padding:20px;border-radius:12px;line-height:1.8;overflow-wrap:anywhere;}
 .booking-summary h3 {font-size:19px;margin-bottom:8px;}
 .booking-summary p {font-size:14px;}
@@ -478,14 +469,14 @@
 .match-history p {font-size:14px;color:#444655;line-height:1.8;}
 .match-history strong {font-variant-numeric:tabular-nums;}
 .member-admin-shortcut {display:flex;align-items:center;justify-content:flex-end;gap:6px;}
-@media(max-width:900px){.member-workspace{grid-template-columns:180px minmax(0,1fr);gap:24px}.court-options{gap:8px}.court-options button{padding:12px}.participant-row{grid-template-columns:1fr}.member-activity .member-statistics{grid-template-columns:1fr;}}
+@media(max-width:900px){.member-workspace{grid-template-columns:180px minmax(0,1fr);gap:24px}.court-options{gap:8px}.court-options button{padding:12px}.member-activity .member-statistics{grid-template-columns:1fr;}}
 @media(max-width:760px){.member-workspace{display:block}.member-navigation a{font-size:10px;padding:6px 2px}.member-navigation a[aria-current=page]{background:#dee0ff;color:#001f9d}.member-content .member-booking-section,.member-content .member-reservations,.member-activity{padding:20px 16px}.court-options{grid-template-columns:repeat(3,minmax(0,1fr))}.court-options button{min-height:116px;padding:12px 8px;gap:8px;font-size:11px}.court-options strong{font-size:14px}.court-options small{font-size:32px}.history-filters{grid-template-columns:1fr}.booking-fields{grid-template-columns:1fr 1fr}.match-history article{grid-template-columns:1fr}.member-main{padding-inline:16px}.member-topbar-links{gap:10px}}
 @media(prefers-reduced-motion:reduce){.member-app *{scroll-behavior:auto;transition:none;animation:none}}
 @font-face {font-family:'Space Grotesk';src:url('/fonts/space-grotesk.ttf') format('truetype');font-weight:300 700;font-display:swap;}
 @font-face {font-family:'Plus Jakarta Sans';src:url('/fonts/plus-jakarta-sans.ttf') format('truetype');font-weight:200 800;font-display:swap;}
 .member-app {--font-space:'Space Grotesk';font-family:'Plus Jakarta Sans',sans-serif;--primary:#001f9d;--primary-foreground:#fff;--border:#e4e2dd;}
 .member-app input:hover,.member-app select:hover{border-color:#757686;}
-.quick-days>button:hover,.format-control button:hover,.slot-options button:hover{outline:1px solid #001f9d;outline-offset:2px;}
+.quick-days>button:hover,.slot-options button:hover{outline:1px solid #001f9d;outline-offset:2px;}
 
 
 .booking-form fieldset{min-inline-size:0;min-width:0;width:100%}.booking-form fieldset>div{min-width:0}.court-options button,.quick-days>button{min-width:0}.member-navigation{align-self:start}.member-content>section>form{min-width:0}.member-app .booking-form-actions button{white-space:normal}

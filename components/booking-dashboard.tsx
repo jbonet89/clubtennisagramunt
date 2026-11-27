@@ -22,6 +22,7 @@ import {
   formatBooking,
   getBookingTimeSlots,
   getWhatsAppMessage,
+  isParticipantReady,
   type Booking,
   type ClubSettings,
   type Court,
@@ -88,7 +89,7 @@ export function BookingDashboard({
   const [historySearch, setHistorySearch] = useState("");
   const [historyFormat, setHistoryFormat] = useState("");
   const players = [profile.full_name,...participants.map(p=>p.name)].join(" · ");
-  const validPlayers = participants.every(p=>p.kind==="guest" ? p.name.trim().length>=2 : Boolean(p.member_id));
+  const validPlayers = participants.every(isParticipantReady);
   const [occupied, setOccupied] = useState<OccupiedSlot[] | null>(null);
   const [availabilityError, setAvailabilityError] = useState(false);
   const [refresh, setRefresh] = useState(0);
