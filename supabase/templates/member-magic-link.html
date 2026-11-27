@@ -1,0 +1,16 @@
+{{ if eq .Data.cta_locale "es" }}
+<h1>Bienvenido al Club Tennis Agramunt</h1>
+<p>Ya puedes activar el acceso de socio a la nueva web del club.</p>
+<p><a href="{{ .ConfirmationURL }}">Define tu contraseña</a></p>
+<p><a href="{{ .SiteURL }}/es">Visita la nueva web</a></p>
+{{ else if eq .Data.cta_locale "en" }}
+<h1>Welcome to Club Tennis Agramunt</h1>
+<p>You can now activate your member access to the new club website.</p>
+<p><a href="{{ .ConfirmationURL }}">Set your password</a></p>
+<p><a href="{{ .SiteURL }}/en">Visit the new website</a></p>
+{{ else }}
+<h1>Et donem la benvinguda al Club Tennis Agramunt</h1>
+<p>Ja pots activar l’accés de soci al nou web del club.</p>
+<p><a href="{{ .ConfirmationURL }}">Defineix la contrasenya</a></p>
+<p><a href="{{ .SiteURL }}/ca">Visita el nou web</a></p>
+{{ end }}

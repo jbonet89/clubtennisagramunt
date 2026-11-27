@@ -303,7 +303,7 @@ export function BookingDashboard({
         {section === "account" && !active && membership && (
           <><MembershipOnboarding locale={locale} initial={membership} profile={profile}/><div className="enrolment-account-actions"><Button variant="outline" onClick={logout} disabled={Boolean(busy)}><LogOut size={15} aria-hidden="true"/>{copy.logout}</Button></div></>
         )}
-        {section === "account" && active && <MemberProfile profile={profile} />}
+        {section === "account" && active && <MemberProfile profile={profile} locale={locale} />}
         {section === "account" && active ? (
           <div className="member-welcome">
             <div>

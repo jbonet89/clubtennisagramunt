@@ -25,3 +25,12 @@ Las referencias visuales se adaptan al funcionamiento real: no hay QR, carnet, a
 `npm run test:membership-ui` ejecuta Chromium a 1440 y 390 px con API simuladas. Comprueba visibilidad del menú, alta por transferencia y SEPA, resumen, documentos, correcciones, aprobación, edición y búsqueda del censo, activación/desactivación web e idiomas CA/ES/EN. Guarda capturas en `artifacts/membership-design/` y elimina la ruta temporal al terminar.
 
 La migracion `20261102155717_unify_member_register.sql` enlaza perfiles y socios, sincroniza estados, incorpora documentos por socio y cuotas por temporada. `npm run test:member-register` verifica recuperacion, duplicados, permisos, importacion y activacion tras verificar correo en una base aislada. Las pruebas visuales usan API simuladas y no crean cuentas ni envian correos reales.
+
+### Invitacions als socis existents
+
+Amb SMTP disponible, configura a Supabase Auth la plantilla Magic Link de
+`supabase/templates/member-magic-link.html` amb el títol «Club Tennis Agramunt · Accés al nou web».
+Mantén el Site URL a l’origen de producció i permet aquest mateix origen a les
+redireccions d’Auth. Activa `MEMBER_INVITATIONS_ENABLED=true` a Vercel després de
+verificar el recorregut amb una adreça de prova. Amb l’enviament desactivat es
+poden donar d’alta els socis existents i preparar les seves fitxes.

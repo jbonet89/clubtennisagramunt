@@ -64,7 +64,7 @@ test("el selector canvia Quick i terra batuda amb teclat", async ({ page }) => {
   await page.goto("/");
   const clay = page.getByRole("button", { name: "Terra batuda", exact: true });
   const quick = page.getByRole("button", {
-    name: "Pista Blava · Quick",
+    name: "Pista ràpida de paviment porós",
     exact: true,
   });
   await expect(clay).toHaveAttribute("aria-pressed", "true");
@@ -169,4 +169,21 @@ test("sitemap, robots i rutes desconegudes", async ({ request }) => {
   expect(robots.status()).toBe(200);
   expect(await robots.text()).toContain("Sitemap:");
   expect((await request.get("/fr/inexistent")).status()).toBe(404);
+});
+
+test("la portada mòbil mostra les dues accions sense cap capa al davant", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/ca");
+  const hero = page.getByRole("region", { name: /El tennis ens uneix/ });
+  await expect(hero.getByText("Tennis a Agramunt, en terra batuda i en pista ràpida.")).toBeInViewport();
+  for (const name of ["Reserva pista", "Fes-te soci"]) {
+    const link = hero.getByRole("link", { name, exact: true });
+    await expect(link).toBeInViewport();
+    await link.click({ trial: true });
+  }
+  await expect(page.getByRole("link", { name: "Consulta el web històric" })).toHaveCount(0);
+  const signup = hero.getByRole("link", { name: "Fes-te soci", exact: true });
+  await expect(signup).toHaveAttribute("href", "/ca/acces?mode=signup");
+  await signup.click();
+  await expect(page).toHaveURL(/\/ca\/acces\?mode=signup$/, { timeout: 15_000 });
 });

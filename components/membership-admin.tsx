@@ -58,6 +58,7 @@ export function MembershipAdmin({
         action: "settings",
         adult_fee_cents: Math.round(Number(value.adult) * 100),
         junior_fee_cents: Math.round(Number(value.junior) * 100),
+        retired_fee_cents: Math.round(Number(value.retired) * 100),
       })
     )
       setSaved(true);
@@ -118,6 +119,18 @@ export function MembershipAdmin({
                       step="0.01"
                       required
                       defaultValue={data.settings.junior_fee_cents / 100}
+                    />
+                  </label>
+                  <label>
+                    {copy.retiredFee}
+                    <input
+                      name="retired"
+                      type="number"
+                      min="0"
+                      max="10000"
+                      step="0.01"
+                      required
+                      defaultValue={data.settings.retired_fee_cents / 100}
                     />
                   </label>
                   {(
@@ -208,7 +221,7 @@ export function MembershipAdmin({
                 >
                   <div className="membership-review-identity">
                     <span>
-                      {a.category === "adult" ? copy.adult : copy.junior}
+                      {copy[a.category]}
                     </span>
                     <h3>{a.applicant?.full_name}</h3>
                     <small>
@@ -221,7 +234,7 @@ export function MembershipAdmin({
                     {a.applicant?.email} · {a.phone}
                   </p>
                   <p>
-                    {a.category === "adult" ? copy.adult : copy.junior} ·{" "}
+                    {copy[a.category]} ·{" "}
                     {membershipMoney(a.fee_cents, locale)} · {a.season} ·{" "}
                     {a.payment_method === "transfer"
                       ? copy.transfer

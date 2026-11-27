@@ -16,12 +16,23 @@ export async function POST(
       return json({ ok: true });
     }
     const password = typeof input.password === "string" ? input.password : "";
-    if (action === "reset") {
+    if (action === "reset" || action === "change-password") {
       const { data } = await supabase.auth.getUser();
       if (!data.user) return json({ error: "unauthorized" }, 401);
       if (password.length < 10 || password.length > 128)
         return json({ error: "invalidData" }, 400);
-      const { error } = await supabase.auth.updateUser({ password });
+      const current = input.currentPassword;
+      if (action === "change-password" &&
+          (typeof current !== "string" || !current || current.length > 128))
+        return json({ error: "invalidData" }, 400);
+      const { error } = await supabase.auth.updateUser({
+        password,
+        ...(action === "change-password" && typeof current === "string"
+          ? { current_password: current }
+          : {}),
+      });
+      if (error?.code === "invalid_credentials" || error?.code === "reauthentication_not_valid")
+        return json({ error: "invalidPassword" }, 400);
       return error ? json({ error: "error" }, 400) : json({ ok: true });
     }
     const email =

@@ -20,7 +20,7 @@
     "eyebrow": "Agramunt, des de 1974",
     "title1": "El tennis",
     "title2": "ens uneix.",
-    "intro": "Terra batuda, pista blava i tennis compartit.",
+    "intro": "Tennis a Agramunt, en terra batuda i en pista ràpida.",
     "primary": "Reserva pista",
     "secondary": "Fes-te soci",
     "caption": "Dues superfícies. Una mateixa passió.",
@@ -30,10 +30,10 @@
   "courts": {
     "eyebrow": "TRIA LA TEVA MANERA DE JUGAR",
     "title": "La teva pista.\nEl teu ritme.",
-    "intro": "La precisió de la terra batuda o el ritme de la pista blava. Dues maneres de trobar el teu joc.",
+    "intro": "La precisió de la terra batuda o el ritme de la pista ràpida. Dues maneres de trobar el teu joc.",
     "selector": "Selecciona la superfície de la pista",
     "clay": "Terra batuda",
-    "quick": "Pista Blava · Quick",
+    "quick": "Pista ràpida de paviment porós",
     "clayTag": "PISTA 3 · TERRA BATUDA",
     "quickTag": "PISTA 4 · QUICK",
     "clayTitle": "Cada punt té la seva història.",
@@ -65,7 +65,7 @@
     "thirdYear": "Avui",
     "thirdTitle": "Una nova casa digital",
     "thirdBody": "Obrim una nova etapa per acostar el club als socis i a tothom que vol descobrir el tennis a Agramunt.",
-    "archive": "Consulta el web històric",
+
     "archiveLabel": "DE L'ARXIU · 1 D'ABRIL DE 2018",
     "article": "Benvinguts al meravellós món del tennis",
     "articleBody": "Recuperem la benvinguda publicada al primer blog del club. Un petit fragment de la nostra memòria compartida.",
@@ -85,7 +85,7 @@
   },
   "footer": {
     "tagline": "Tennis i comunitat des de 1974.",
-    "archive": "Web històric",
+
     "copyright": "Club Tennis Agramunt",
     "back": "Torna a l'inici"
   }

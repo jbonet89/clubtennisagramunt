@@ -174,15 +174,6 @@ export default async function Home({ params }: Props) {
           >
             <div className="history-heading">
               <h2 id="history-title">{t("history.title")}</h2>
-              <a
-                className="text-link"
-                href="https://tennisagramunt.wordpress.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("history.archive")}
-                <ArrowUpRight size={18} aria-hidden="true" />
-              </a>
             </div>
             <ol className="timeline">
               {(

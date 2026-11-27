@@ -22,7 +22,7 @@ export default async function AccessPage({
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!hasLocale(routing.locales, locale)) notFound();
   const { profile } = await getMemberSession();
-  if (profile && query.mode !== "reset" && query.mode !== "setup") redirect(`/${locale}/socis`);
+  if (profile && query.mode !== "reset" && query.mode !== "setup") redirect(`/${locale}/socis${query.mode === "signup" ? "?section=account" : ""}`);
   const copy = getMemberCopy(locale);
   return (
     <MemberShell locale={locale} section="acces" copy={copy}>

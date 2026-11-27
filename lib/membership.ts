@@ -1,7 +1,15 @@
+export const membershipCategories = ["adult", "junior", "retired"] as const;
+export type MembershipCategory = (typeof membershipCategories)[number];
+
+export function membershipFee(settings: MembershipSettings, category: MembershipCategory) {
+  return settings[`${category}_fee_cents`];
+}
+
 export type MembershipSettings = {
   id: boolean;
   adult_fee_cents: number;
   junior_fee_cents: number;
+  retired_fee_cents: number;
   season: string;
   bank_name: string;
   iban: string;
@@ -13,7 +21,7 @@ export type MembershipSettings = {
 export type MembershipApplication = {
   id: string;
   user_id: string;
-  category: "adult" | "junior";
+  category: MembershipCategory;
   phone: string;
   payment_method: "transfer" | "direct_debit";
   fee_cents: number;

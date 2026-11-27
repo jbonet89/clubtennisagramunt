@@ -1092,3 +1092,10 @@
  .directory-table td[data-label]:last-child button{width:100%;justify-content:center}
  .directory-table td[data-label]:last-child button::before{content:attr(aria-label);font-size:11px}
 }
+
+.member-send-access {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.member-send-access input[type="checkbox"] { width: auto; }

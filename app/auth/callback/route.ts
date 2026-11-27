@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       target.pathname = recovery ? `/${locale}/acces` : `/${locale}/socis`;
-      target.search = recovery ? "?mode=reset" : "";
+      target.search = recovery ? "?mode=reset" : "?section=account";
     }
   }
   const response = NextResponse.redirect(target);

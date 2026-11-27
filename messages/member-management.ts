@@ -1,5 +1,6 @@
 export const memberManagementCopy = {
   ca: {
+    sendHistoricalAccess: "Envia l’enllaç per definir la contrasenya",
     smtpPending:
       "L’enviament de correus està pendent de configurar. Pots desar el soci i convidar-lo quan estigui activat.",
     savePrepared: "Desar soci i preparar invitació",
@@ -109,6 +110,7 @@ export const memberManagementCopy = {
     allFamilies: "Totes les famílies",
   },
   es: {
+    sendHistoricalAccess: "Envía el enlace para definir la contraseña",
     smtpPending:
       "El envío de correos está pendiente de configurar. Puedes guardar el socio e invitarlo cuando esté activado.",
     savePrepared: "Guardar socio y preparar invitación",
@@ -219,6 +221,7 @@ export const memberManagementCopy = {
     allFamilies: "Todas las familias",
   },
   en: {
+    sendHistoricalAccess: "Email the link to set a password",
     smtpPending:
       "Email delivery is awaiting configuration. Save the member now and invite them once it is enabled.",
     savePrepared: "Save member and prepare invitation",

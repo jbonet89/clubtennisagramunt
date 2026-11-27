@@ -20,7 +20,9 @@ import {
 } from "@tabler/icons-react";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { membershipMoney } from "@/lib/membership";
+import { membershipCategories, membershipFee, membershipMoney, type MembershipCategory } from "@/lib/membership";
+import { MembershipSigning, signingCopy } from "./membership-signing";
+import { membershipPdfPath, signedMembershipPdf } from "@/lib/membership-pdf";
 import { enrolmentCopy } from "@/messages/enrolment";
 import { membershipCopy } from "@/messages/membership";
 import {
@@ -39,12 +41,20 @@ export function MembershipOnboarding({
 }) {
   const copy = membershipCopy(locale);
   const t = enrolmentCopy[locale];
+  const signing = signingCopy(locale);
+  const [online, setOnline] = useState(false);
+  const [memberSignature, setMemberSignature] = useState("");
+  const [guardianSignature, setGuardianSignature] = useState("");
+  const [signatureError, setSignatureError] = useState(false);
+  const [birthDate, setBirthDate] = useState("");
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format();
+  const adultCutoff = String(Number(today.slice(0, 4)) - 18) + today.slice(4);
   const [clipboardStatus, setClipboardStatus] = useState("");
   const { data, error, setError, refresh } = useMembershipData(initial);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const [busy, setBusy] = useState(false),
-    [category, setCategory] = useState<string>(
+    [category, setCategory] = useState<MembershipCategory>(
       initial.application?.category || "adult",
     ),
     [method, setMethod] = useState<string>(
@@ -53,10 +63,14 @@ export function MembershipOnboarding({
   useEffect(() => {
     if (data?.memberActive) window.location.assign(`/${locale}/socis`);
   }, [data?.memberActive, locale]);
+  const requiresGuardian = category === "junior" || (!!birthDate && birthDate > adultCutoff);
+  useEffect(() => {
+    if (!requiresGuardian) setGuardianSignature("");
+  }, [requiresGuardian]);
   if (!data) return <p>{copy.loading}</p>;
   const s = data.settings,
     a = data.application;
-  const amount = category === "adult" ? s.adult_fee_cents : s.junior_fee_cents;
+  const amount = membershipFee(s, category);
   const failed = (reason: unknown) =>
     setError(reason instanceof Error ? reason.message : "error");
   async function upload(file: File) {
@@ -74,12 +88,22 @@ export function MembershipOnboarding({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fd = new FormData(event.currentTarget);
+    if (online && (!memberSignature || (requiresGuardian && !guardianSignature))) {
+      setSignatureError(true);
+      return;
+    }
+    setSignatureError(false);
     setBusy(true);
     setError("");
     const uploaded: string[] = [];
     try {
-      const doc = fd.get("document") as File,
-        receipt = fd.get("receipt") as File;
+      const doc = online
+        ? await signedMembershipPdf(fd, {
+            member: memberSignature,
+            guardian: requiresGuardian ? guardianSignature : undefined,
+          }).catch(() => { throw Error("fileError"); })
+        : fd.get("document") as File;
+      const receipt = fd.get("receipt") as File;
       const document = await upload(doc);
       uploaded.push(document);
       let proof: string | null = null;
@@ -127,6 +151,11 @@ export function MembershipOnboarding({
   );
   async function download(kind: "document" | "receipt") {
     if (!a) return;
+    if (online && (!memberSignature || (requiresGuardian && !guardianSignature))) {
+      setSignatureError(true);
+      return;
+    }
+    setSignatureError(false);
     setBusy(true);
     setError("");
     try {
@@ -224,7 +253,7 @@ export function MembershipOnboarding({
                   </div>
                   <div>
                     <dt>{copy.category}</dt>
-                    <dd>{a.category === "adult" ? copy.adult : copy.junior}</dd>
+                    <dd>{copy[a.category]}</dd>
                   </div>
                   <div>
                     <dt>{copy.method}</dt>
@@ -370,7 +399,7 @@ export function MembershipOnboarding({
                     role="group"
                     aria-label={copy.fees}
                   >
-                    {(["adult", "junior"] as const).map((c) => (
+                    {membershipCategories.map((c) => (
                       <button
                         type="button"
                         key={c}
@@ -378,14 +407,12 @@ export function MembershipOnboarding({
                         onClick={() => setCategory(c)}
                       >
                         <span>
-                          {c === "adult" ? copy.adult : copy.junior}
+                          {copy[c]}
                           <IconCircleCheck size={16} aria-hidden="true" />
                         </span>
                         <strong>
                           {membershipMoney(
-                            c === "adult"
-                              ? s.adult_fee_cents
-                              : s.junior_fee_cents,
+                            membershipFee(s, c),
                             locale,
                           )}
                           <small>/ {copy.annual}</small>
@@ -432,30 +459,7 @@ export function MembershipOnboarding({
                       <IconFileText size={19} aria-hidden="true" />
                       {copy.documentStep}
                     </h2>
-                    <a
-                      className="enrolment-download"
-                      href={s.form_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Download size={19} aria-hidden="true" />
-                      <span>
-                        <strong>{copy.form}</strong>
-                        <small>{copy.formHelp}</small>
-                      </span>
-                      <IconArrowUpRight size={16} aria-hidden="true" />
-                    </a>
                     <div className="membership-form-grid">
-                      <label>
-                        {copy.category}
-                        <select
-                          value={category}
-                          onChange={(e) => setCategory(e.target.value)}
-                        >
-                          <option value="adult">{copy.adult}</option>
-                          <option value="junior">{copy.junior}</option>
-                        </select>
-                      </label>
                       <label>
                         {copy.phone}
                         <input
@@ -490,7 +494,30 @@ export function MembershipOnboarding({
                         {membershipMoney(amount, locale)} / {copy.annual}
                       </strong>
                     </div>
-                    <label className="enrolment-upload">
+                    <button type="button" className="membership-signing-toggle" aria-expanded={online}
+                      onClick={() => {
+                        setOnline(!online);
+                        setSignatureError(false);
+                        if (online) {
+                          setBirthDate("");
+                          setMemberSignature("");
+                          setGuardianSignature("");
+                        }
+                      }}>
+                      {online ? signing.manual : signing.online}
+                    </button>
+                    {online ? (
+                      <MembershipSigning locale={locale} email={profile?.email}
+                        debit={method === "direct_debit"} junior={requiresGuardian} today={today}
+                        onBirthDate={setBirthDate} onMember={setMemberSignature} onGuardian={setGuardianSignature} />
+                    ) : (
+                      <>
+                        <a className="enrolment-download" href={membershipPdfPath} target="_blank" rel="noopener noreferrer">
+                          <Download size={19} aria-hidden="true" />
+                          <span><strong>{signing.download}</strong><small>{copy.formHelp}</small></span>
+                          <IconArrowUpRight size={16} aria-hidden="true" />
+                        </a>
+                        <label className="enrolment-upload">
                       {copy.document}
                       <input
                         type="file"
@@ -498,7 +525,13 @@ export function MembershipOnboarding({
                         required
                         accept="application/pdf,image/jpeg,image/png"
                       />
-                    </label>
+                        </label>
+                        {s.form_url !== "https://tennisagramunt.wordpress.com/wp-content/uploads/2018/06/formulari-dades-soci.pdf" && (
+                          <a href={s.form_url} target="_blank" rel="noopener noreferrer">{copy.form}</a>
+                        )}
+                      </>
+                    )}
+                    {signatureError && <p role="alert">{signing.missing}</p>}
                     <label className="enrolment-upload">
                       {copy.receipt}
                       {method === "direct_debit" ? ` (${copy.optional})` : ""}

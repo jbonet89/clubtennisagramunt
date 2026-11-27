@@ -1,3 +1,4 @@
+import { membershipCategories, type MembershipCategory } from "@/lib/membership";
 import "server-only";
 import { getMemberSession } from "./member-server";
 import { json } from "./api";
@@ -89,7 +90,7 @@ export function memberInput(input: Record<string, unknown>) {
   if (fee !== null && (!Number.isInteger(fee) || fee < 0 || fee > 1000000))
     throw new MemberAdminError("invalidData");
   const category = text("category", 10) || null;
-  if (category && !["adult", "junior"].includes(category))
+  if (category && !membershipCategories.includes(category as MembershipCategory))
     throw new MemberAdminError("invalidData");
   const family = text("family_id", 36) || null;
   if (family) memberId(family);

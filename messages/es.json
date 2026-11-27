@@ -20,7 +20,7 @@
     "eyebrow": "Agramunt, desde 1974",
     "title1": "El tenis",
     "title2": "nos une.",
-    "intro": "Tierra batida, pista azul y tenis compartido.",
+    "intro": "Tenis en Agramunt, en tierra batida y en pista rápida.",
     "primary": "Reserva pista",
     "secondary": "Hazte socio",
     "caption": "Dos superficies. Una misma pasión.",
@@ -30,10 +30,10 @@
   "courts": {
     "eyebrow": "ELIGE TU MANERA DE JUGAR",
     "title": "Tu pista.\nTu ritmo.",
-    "intro": "La precisión de la tierra batida o el ritmo de la pista azul. Dos maneras de encontrar tu juego.",
+    "intro": "La precisión de la tierra batida o el ritmo de la pista rápida. Dos maneras de encontrar tu juego.",
     "selector": "Selecciona la superficie de la pista",
     "clay": "Tierra batida",
-    "quick": "Pista Azul · Quick",
+    "quick": "Pista rápida de pavimento poroso",
     "clayTag": "PISTA 3 · TIERRA BATIDA",
     "quickTag": "PISTA 4 · QUICK",
     "clayTitle": "Cada punto tiene su historia.",
@@ -65,7 +65,7 @@
     "thirdYear": "Hoy",
     "thirdTitle": "Una nueva casa digital",
     "thirdBody": "Abrimos una nueva etapa para acercar el club a los socios y a quienes quieren descubrir el tenis en Agramunt.",
-    "archive": "Consulta la web histórica",
+
     "archiveLabel": "DEL ARCHIVO · 1 DE ABRIL DE 2018",
     "article": "Bienvenidos al maravilloso mundo del tenis",
     "articleBody": "Recuperamos la bienvenida publicada en el primer blog del club. Un pequeño fragmento de nuestra memoria compartida.",
@@ -85,7 +85,7 @@
   },
   "footer": {
     "tagline": "Tenis y comunidad desde 1974.",
-    "archive": "Web histórica",
+
     "copyright": "Club Tennis Agramunt",
     "back": "Volver al inicio"
   }

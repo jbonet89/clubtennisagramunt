@@ -1,3 +1,4 @@
+import type { MembershipCategory } from "./membership";
 export type MemberRecord = {
   id: string;
   profile_id: string | null;
@@ -8,7 +9,7 @@ export type MemberRecord = {
   family_id: string | null;
   family_name: string | null;
   legacy_reference: string;
-  category: "adult" | "junior" | null;
+  category: MembershipCategory | null;
   annual_fee_cents: number | null;
   season: string | null;
   notes: string;

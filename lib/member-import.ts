@@ -151,6 +151,9 @@ export function parseMemberCsv(raw: string): {
         adulto: "adult",
         infantil: "junior",
         junior: "junior",
+        jubilat: "retired",
+        jubilado: "retired",
+        retired: "retired",
       }[normalize(String(row.category))];
       if (!value) throw Error(`csvRow:${index + 2}`);
       row.category = value;

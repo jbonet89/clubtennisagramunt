@@ -1,3 +1,4 @@
+import { membershipCategories, type MembershipCategory } from "@/lib/membership";
 import { type NextRequest } from "next/server";
 import { getMemberSession } from "@/lib/member-server";
 import { body, databaseError, json, sameOrigin } from "@/lib/api";
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
         typeof b.phone !== "string" ||
         typeof b.document !== "string" ||
         (b.receipt != null && typeof b.receipt !== "string") ||
-        !["adult", "junior"].includes(String(b.category)) ||
+        !membershipCategories.includes(b.category as MembershipCategory) ||
         !["transfer", "direct_debit"].includes(String(b.method))
       )
         return json({ error: "invalidData" }, 400);
@@ -107,12 +108,14 @@ export async function POST(request: NextRequest) {
       };
       const iban = text("iban", 34).replace(/\s/g, "").toUpperCase();
       const adult = Number(b.adult_fee_cents),
-        junior = Number(b.junior_fee_cents);
+        junior = Number(b.junior_fee_cents),
+        retired = b.retired_fee_cents === undefined ? undefined : Number(b.retired_fee_cents);
       const url = new URL(text("form_url", 500));
       if (
         !validIban(iban) ||
         !Number.isInteger(adult) ||
         !Number.isInteger(junior) ||
+        (retired !== undefined && (!Number.isInteger(retired) || retired < 0 || retired > 1000000)) ||
         adult < 0 ||
         junior < 0 ||
         adult > 1000000 ||
@@ -123,6 +126,7 @@ export async function POST(request: NextRequest) {
       const row = {
         adult_fee_cents: adult,
         junior_fee_cents: junior,
+        ...(retired === undefined ? {} : { retired_fee_cents: retired }),
         season: text("season", 40),
         bank_name: text("bank_name", 100),
         iban,

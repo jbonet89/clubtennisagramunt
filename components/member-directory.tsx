@@ -126,6 +126,9 @@ function MemberFields({
           <option value="junior">
             {locale === "en" ? "Junior" : "Infantil"}
           </option>
+          <option value="retired">
+            {locale === "en" ? "Retired" : locale === "es" ? "Jubilado" : "Jubilat"}
+          </option>
         </select>
       </label>
       <label>
@@ -307,6 +310,9 @@ export function MemberDirectory({
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const payload = memberPayload(event.currentTarget);
+    const sendNow = invitationsEnabled && (
+      newMode === "invitation" || new FormData(event.currentTarget).has("send_access")
+    );
     await action(async () => {
       const saved = await post("/api/admin/members", {
         ...payload,
@@ -316,7 +322,7 @@ export function MemberDirectory({
       setView("detail");
       setNotice(m.inviteSaved);
       await changed();
-      if (newMode === "invitation" && invitationsEnabled) {
+      if (sendNow) {
         await post(`/api/admin/members/${saved.id}/invite`, { locale });
         setNotice(m.inviteSent);
         await changed();
@@ -634,6 +640,12 @@ export function MemberDirectory({
                 families={families}
                 invitation={newMode === "invitation"}
               />
+              {newMode === "historical" && invitationsEnabled && (
+                <label className="member-send-access">
+                  <input type="checkbox" name="send_access" />
+                  {m.sendHistoricalAccess}
+                </label>
+              )}
               <button type="submit" className="admin-primary">
                 {newMode === "invitation" ? (
                   <IconMail size={16} />
