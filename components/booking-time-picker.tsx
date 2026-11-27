@@ -2,6 +2,7 @@
 
 import { useId, useRef } from "react";
 import { IconCheck, IconChevronDown, IconClock } from "@tabler/icons-react";
+import type { BookingTimeSlot } from "@/lib/bookings";
 import type { Locale } from "@/i18n/routing";
 
 const copy = {
@@ -9,7 +10,12 @@ const copy = {
     choose: "Veure disponibilitat del dia",
     change: "Canviar hora",
     empty: "No queden hores disponibles aquest dia.",
-    times: "Hores disponibles",
+    times: "Horari del dia",
+    free: "Lliure",
+    busy: "Ocupat",
+    mine: "Reservat per mi",
+    selected: "Tram seleccionat",
+    short: "Sense prou temps consecutiu",
     loading: "Carregant horaris…",
     error: "Disponibilitat no accessible",
   },
@@ -17,7 +23,12 @@ const copy = {
     choose: "Ver disponibilidad del día",
     change: "Cambiar hora",
     empty: "No quedan horas disponibles este día.",
-    times: "Horas disponibles",
+    times: "Horario del día",
+    free: "Libre",
+    busy: "Ocupado",
+    mine: "Reservado por mí",
+    selected: "Tramo seleccionado",
+    short: "Sin tiempo consecutivo suficiente",
     loading: "Cargando horarios…",
     error: "Disponibilidad no accesible",
   },
@@ -25,7 +36,12 @@ const copy = {
     choose: "View day availability",
     change: "Change time",
     empty: "No available times remain on this day.",
-    times: "Available times",
+    times: "Daily schedule",
+    free: "Available",
+    busy: "Booked",
+    mine: "Booked by me",
+    selected: "Selected block",
+    short: "Not enough consecutive time",
     loading: "Loading times…",
     error: "Availability unavailable",
   },
@@ -42,7 +58,7 @@ export function BookingTimePicker({
   disabled = false,
 }: {
   duration: number;
-  slots: { value: string; label: string }[] | null;
+  slots: BookingTimeSlot[] | null;
   value: string;
   onChange: (value: string) => void;
   open: boolean;
@@ -53,7 +69,9 @@ export function BookingTimePicker({
   const t = copy[locale];
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
-  const selected = slots?.find((slot) => slot.value === value);
+  const selected = slots?.find((slot) => slot.value === value && slot.canStart);
+  const selectedStart = selected ? Date.parse(selected.value) : Infinity;
+  const selectedEnd = selectedStart + duration * 60_000;
 
   function collapse() {
     onOpenChange(false);
@@ -87,26 +105,52 @@ export function BookingTimePicker({
       <div id={id} className="time-picker-panel" hidden={!open || disabled}>
         {slots === null ? (
           <p role="status">{t.loading}</p>
-        ) : slots.length === 0 ? (
-          <p role="status">{t.empty}</p>
         ) : (
-          <div className="time-picker-blocks" role="group" aria-label={t.times}>
-            {slots.map((slot) => (
-              <button
-                type="button"
-                key={slot.value}
-                data-start={slot.value}
-                aria-label={slot.label}
-                aria-pressed={slot.value === value}
-                onClick={() => {
-                  onChange(slot.value);
-                  collapse();
-                }}
-              >
-                {slot.label.split(" – ")[0]}
-              </button>
-            ))}
-          </div>
+          <>
+            <ul className="time-picker-legend">
+              {(["free", "busy", "mine"] as const).map((state) => (
+                <li key={state} data-state={state}>
+                  <span className="time-picker-swatch" aria-hidden="true">
+                    {state === "mine" && <IconCheck size={11} />}
+                  </span>
+                  {t[state]}
+                </li>
+              ))}
+            </ul>
+            {slots.length > 0 && (
+              <div className="time-picker-blocks" role="group" aria-label={t.times}>
+                {slots.map((slot) => {
+                  const start = Date.parse(slot.value);
+                  const inSelection = start >= selectedStart && start < selectedEnd;
+                  const isContinuation = inSelection && slot.value !== value;
+                  const label = isContinuation ? slot.time : slot.label;
+                  const details = inSelection
+                    ? t.selected
+                    : slot.state === "free" && !slot.canStart ? t.short : t[slot.state];
+                  return (
+                    <button
+                      type="button"
+                      key={slot.value}
+                      data-start={slot.value}
+                      data-state={slot.state}
+                      data-in-selection={inSelection}
+                      aria-label={`${label} · ${details}`}
+                      aria-pressed={slot.canStart ? slot.value === value : undefined}
+                      disabled={!slot.canStart}
+                      onClick={() => {
+                        onChange(slot.value);
+                        collapse();
+                      }}
+                    >
+                      {slot.time}
+                      {slot.state === "mine" && <IconCheck size={13} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {!slots.some((slot) => slot.canStart) && <p role="status">{t.empty}</p>}
+          </>
         )}
       </div>
     </div>

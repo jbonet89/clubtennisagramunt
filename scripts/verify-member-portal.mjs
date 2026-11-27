@@ -31,10 +31,25 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     const page=await browser.newPage({viewport:{width,height}});
     const errors=[]; page.on("pageerror",e=>errors.push(e.message)); page.on("console",m=>{if(m.type()==="error") console.log("Browser console:",m.text());});
     let submitted;
+    let bookingAttempts = 0;
+    let finishBooking;
+    const bookingResponse = new Promise(resolve => { finishBooking = resolve; });
     await page.route("**/api/bookings**",async route=>{
-      if(route.request().method()==="GET") return route.fulfill({json:{occupied:[{court_id:"20000000-0000-4000-8000-000000000001",start_time:DateTime.now().setZone("Europe/Madrid").plus({days:1}).set({hour:12,minute:0,second:0,millisecond:0}).toISO(),end_time:DateTime.now().setZone("Europe/Madrid").plus({days:1}).set({hour:13,minute:0,second:0,millisecond:0}).toISO()}]}});
+      if (route.request().method() === "GET") {
+        const date = DateTime.now().setZone("Europe/Madrid").plus({days: 1}).startOf("day");
+        const court_id = "20000000-0000-4000-8000-000000000001";
+        const occupied = [[12, false], [18, true]].map(([hour, mine]) => ({
+          court_id,
+          start_time: date.set({hour}).toISO(),
+          end_time: date.set({hour: hour + 1}).toISO(),
+          mine,
+        }));
+        return route.fulfill({json:{occupied}});
+      }
+      if (++bookingAttempts === 1) return route.fulfill({status:503,json:{error:"error"}});
       submitted=route.request().postDataJSON();
-      return route.fulfill({status:201,json:{booking:{id:"new-booking",court_id:submitted.courtId,court_name:"Pista 1",players:"Anna Soler · Joan Puig · Marta Rius · Pau Vila",start_time:submitted.startTime,end_time:DateTime.fromISO(submitted.startTime).plus({minutes:submitted.duration}).toISO(),status:"confirmed",payment_status:"free_member",match_format:submitted.matchFormat,participants:submitted.participants}}});
+      await bookingResponse;
+      return route.fulfill({status:201,json:{booking:{id:"new-booking",court_id:submitted.courtId,court_name:"Pista 3",players:submitted.players,start_time:submitted.startTime,end_time:DateTime.fromISO(submitted.startTime).plus({minutes:submitted.duration}).toISO(),status:"confirmed",payment_status:"free_member",match_format:submitted.matchFormat,participants:submitted.participants}}});
     });
     await page.route("**/api/members?**",route=>route.fulfill({json:{members:[{id:"30000000-0000-4000-8000-000000000001",full_name:"Joan Puig"}]}}));
     await page.route("**/api/admin",route=>route.fulfill({json:{sections:[{id:"resum",enabled:true},{id:"convidats",enabled:true}],convidats:[{name:"Marta Rius",appearances:3,last_played:"2026-10-30T08:00:00Z"}]}}));
@@ -42,9 +57,9 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     await page.goto(url);
     const tomorrow = DateTime.now().setZone("Europe/Madrid").setLocale("ca").plus({days:1});
     const quickDays = page.getByRole("group", { name: "Data de joc" });
-    const moreDays = quickDays.getByRole("combobox", { name: "Altres dates" });
+    const moreDays = quickDays.getByRole("button", { name: /^Altres dates/ });
     const dateTiles = quickDays.getByRole("button");
-    if (await dateTiles.count() !== 5) throw Error("Expected five quick date tiles");
+    if (await dateTiles.count() !== 6) throw Error("Expected five quick dates and a calendar button");
     for (let i = 0; i < 5; i++) {
       const date = tomorrow.plus({days: i - 1});
       const month = date.toLocaleString({month: "short"});
@@ -52,12 +67,29 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
       if (label?.toLocaleLowerCase("ca") !== `${date.day} ${month}`) throw Error("Quick dates must show their day and month");
     }
     const later = tomorrow.plus({days: 13});
-    await moreDays.selectOption(later.toISODate());
+    await moreDays.click();
+    const calendar = page.getByRole("dialog", {name: "Altres dates"});
+    await calendar.waitFor();
+    const dateName = (day) => day.toLocaleString({weekday: "long", day: "numeric", month: "long", year: "numeric"});
+    const today = tomorrow.minus({days: 1});
+    if (today.day > 1) {
+      const past = calendar.getByRole("button", {name: dateName(today.minus({days: 1})), exact: true});
+      if (!await past.isDisabled()) throw Error("Past dates must be disabled");
+    }
+    if (!later.hasSame(today, "month")) await calendar.getByRole("button", {name: "Mes següent"}).click();
+    if (later.day < later.daysInMonth) {
+      const beyond = calendar.getByRole("button", {name: dateName(later.plus({days: 1})), exact: true});
+      if (!await beyond.isDisabled()) throw Error("Dates beyond the booking horizon must be disabled");
+    }
+    await page.addStyleTag({content:"nextjs-portal{display:none!important}"});
+    await page.screenshot({path:`artifacts/portal/calendar-${name}.png`});
+    await calendar.getByRole("button", {name: dateName(later), exact: true}).click();
+    if (await calendar.isVisible()) throw Error("Calendar stays open after choosing a date");
     const trigger = page.locator(".time-picker-trigger");
     const blocks = page.locator(".time-picker-blocks");
     await blocks.waitFor();
     if (await trigger.getAttribute("aria-expanded") !== "true") throw Error("Other dates must open availability");
-    if (await moreDays.locator("..").getAttribute("data-selected") !== "true") throw Error("Other dates tile must show selection");
+    if (await moreDays.getAttribute("aria-pressed") !== "true") throw Error("Other dates tile must show selection");
     const date = tomorrow.toLocaleString({weekday: "long", day: "numeric", month: "long"});
     await quickDays.getByRole("button", {name: date, exact: true}).click();
     await page.getByRole("button",{name:"Dobles · 4",exact:true}).click();
@@ -69,21 +101,37 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
       await row.locator('select').selectOption('guest');
       await row.locator('input').fill(guest);
     }
-    const slot = (start) => blocks.getByRole("button", {name: new RegExp(`^${start} – `)});
+    const slot = (start) => blocks.locator("button").filter({hasText: new RegExp(`^${start}$`)});
+    const selectedBlocks = () => blocks.locator("[data-in-selection=true]").allTextContents();
     await slot("08:00").waitFor();
-    for (const unavailable of ["11:30", "12:00", "22:30"]) {
-      if (await slot(unavailable).count()) throw Error(`Unavailable start offered: ${unavailable}`);
+    for (const unavailable of ["11:30", "12:00", "18:00", "22:30"]) {
+      if (!await slot(unavailable).isDisabled()) throw Error(`Unavailable start offered: ${unavailable}`);
     }
-    await page.addStyleTag({content:"nextjs-portal{display:none!important}"});
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({path:`artifacts/portal/time-picker-${name}.png`, fullPage:true});
+    const legend = page.locator(".time-picker-legend");
+    for (const [time, state, label] of [["08:00", "free", "Lliure"], ["12:00", "busy", "Ocupat"], ["18:00", "mine", "Reservat per mi"]]) {
+      const key = legend.getByText(label, {exact: true});
+      await key.waitFor();
+      if (await slot(time).getAttribute("data-state") !== state) throw Error(`Wrong status for ${time}`);
+      const background = el => getComputedStyle(el).backgroundColor;
+      if (await slot(time).evaluate(background) !== await key.locator(".time-picker-swatch").evaluate(background)) {
+        throw Error(`Legend and time colors differ for ${state}`);
+      }
+    }
     await slot("08:00").click();
     if (await blocks.isVisible()) throw Error("Time grid must collapse after one click");
     if (!(await trigger.textContent()).includes("08:00 – 09:00")) throw Error("Committed interval missing");
     if (await trigger.evaluate(el => getComputedStyle(el).backgroundColor) !== "rgb(0, 31, 157)") throw Error("Selected time must be blue");
+    await trigger.click();
+    if ((await selectedBlocks()).join() !== "08:00,08:30") throw Error("60 minutes must highlight both half-hour blocks");
+    await page.locator(".time-picker-panel").scrollIntoViewIfNeeded();
+    await page.screenshot({path:`artifacts/portal/time-picker-${name}.png`});
+    await slot("22:00").click();
+    await trigger.click();
+    if ((await selectedBlocks()).join() !== "22:00,22:30") throw Error("Selection must include the last half hour before closing");
     await page.getByRole("combobox",{name:"Durada",exact:true}).selectOption("90");
     await slot("08:30").click();
     await trigger.click();
+    if ((await selectedBlocks()).join() !== "08:30,09:00,09:30") throw Error("90 minutes must highlight all three half-hour blocks");
     await slot("08:30").focus();
     await page.keyboard.press("Escape");
     if (await blocks.isVisible() || !(await trigger.textContent()).includes("08:30 – 10:00")) throw Error("Escape must collapse and preserve the time");
@@ -94,9 +142,40 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     await page.evaluate(()=>document.fonts.ready);
     await page.addStyleTag({content:"nextjs-portal{display:none!important}"}); await page.evaluate(()=>window.scrollTo(0,0)); await page.screenshot({path:`artifacts/portal/reserve-${name}.png`,fullPage:true});
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw Error(`Overflow ${name}`);
-    await page.getByRole('button',{name:'Confirma la reserva gratuïta'}).click();
-    await page.getByTestId('booking-confirmation').waitFor();
+    const submit = page.getByRole("button", {name: "Confirma la reserva gratuïta"});
+    const receipt = page.getByTestId("booking-confirmation");
+    await submit.click();
+    const failure = page.locator(".booking-form").getByRole("alert");
+    await failure.waitFor();
+    if (await receipt.isVisible() || !await submit.isEnabled()) throw Error("Failed booking must stay on the form and remain retryable");
+    await submit.click();
+    const pending = page.getByRole("button", {name: "Confirmant la reserva…"});
+    await pending.waitFor();
+    if (!await pending.isDisabled() || await receipt.isVisible()) throw Error("Saving must prevent a second submission and wait for success");
+    finishBooking();
+    await receipt.waitFor();
+    const heading = receipt.getByRole("heading", {level: 1, name: "Reserva confirmada i desada"});
+    if (!await heading.evaluate(el => document.activeElement === el && el.getBoundingClientRect().bottom < innerHeight)) {
+      throw Error("Booking confirmation heading must receive focus and be brought into view");
+    }
+    if (await page.locator(".booking-form").count()) throw Error("Confirmation must replace the form");
+    const receiptText = await receipt.textContent();
+    for (const value of ["Pista 3", "08:30 - 10:00 h", "Anna Soler", "Joan Puig", "Marta Rius", "Pau Vila"]) {
+      if (!receiptText.includes(value)) throw Error(`Booking confirmation is missing ${value}`);
+    }
+    const share = receipt.getByRole("link", {name: "Compartir al grup de WhatsApp"});
+    const shareText = new URL(await share.getAttribute("href")).searchParams.get("text");
+    if (!shareText.includes("08:30 - 10:00 h")) throw Error("The WhatsApp link must contain the confirmed interval");
     if(submitted.matchFormat!=="doubles" || submitted.participants.filter(p=>p.kind==='guest').length!==2 || !submitted.participants[0].member_id) throw Error('Wrong participant payload');
+    await page.screenshot({path:`artifacts/portal/confirmation-${name}.png`});
+    await receipt.getByRole("button", {name: "Fer una nova reserva"}).click();
+    await submit.waitFor();
+    if (await receipt.isVisible() || await submit.isEnabled()) throw Error("New booking must return to a fresh form");
+    if (!await page.getByRole("heading", {level: 1, name: "Reservar pista"}).evaluate(el => document.activeElement === el)) throw Error("New booking must restore focus to the form view");
+    if (await page.getByRole("combobox", {name:"Durada", exact:true}).inputValue() !== "60") throw Error("New booking must reset the duration");
+    if (await page.locator(".court-options button").first().getAttribute("aria-pressed") !== "true" || await dateTiles.first().getAttribute("aria-pressed") !== "true") throw Error("New booking must reset court and day");
+    if (await page.locator(".participant-row").count() !== 1 || await page.getByLabel("Cerca un soci pel nom").inputValue() !== "") throw Error("New booking must clear participants");
+    if (await trigger.getAttribute("aria-expanded") !== "false" || await trigger.getAttribute("data-selected") !== "false") throw Error("New booking must clear the time");
     await page.goto(url+'?section=bookings');
     await page.getByRole('button',{name:'Historial i cancel·lacions',exact:true}).click();
     await page.getByTestId('booking-historical').waitFor();
@@ -118,7 +197,7 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:`artifacts/portal/guests-${name}.png`,fullPage:true});
     if(errors.length) throw Error(errors.join('\n'));
-    console.log(`${name}: quick and later dates, 60/90-minute selection, conflicts/closing, collapse/Escape, blue Quick, participants, history and results OK`);
+    console.log(`${name}: monthly calendar, availability legend, 60/90-minute highlighting, conflicts/closing, collapse/Escape, blue Quick, booking confirmation, new booking reset, history and results OK`);
     await page.close();
   }
 } finally {

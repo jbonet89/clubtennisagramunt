@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { DateTime } from "luxon";
 import { getMemberSession } from "@/lib/member-server";
 import { body, databaseError, getLocale, json, sameOrigin } from "@/lib/api";
-import { getWhatsAppMessage, validDay, type Booking } from "@/lib/bookings";
+import { CLUB_ZONE, getWhatsAppMessage, validDay, type Booking, type OccupiedSlot } from "@/lib/bookings";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +14,28 @@ export async function GET(request: NextRequest) {
       return json({ error: "forbidden" }, 403);
     const day = request.nextUrl.searchParams.get("day") ?? "";
     if (!validDay(day)) return json({ error: "invalidData" }, 400);
-    const { data, error } = await supabase.rpc("get_court_availability", {
-      p_day: day,
+    const start = DateTime.fromISO(day, { zone: CLUB_ZONE });
+    const [availability, own] = await Promise.all([
+      supabase.rpc("get_court_availability", { p_day: day }),
+      supabase.from("bookings")
+        .select("court_id,start_time,end_time")
+        .eq("user_id", profile.id)
+        .eq("status", "confirmed")
+        .lt("start_time", start.plus({ days: 1 }).toISO()!)
+        .gt("end_time", start.toISO()!),
+    ]);
+    if (availability.error) return databaseError(availability.error);
+    if (own.error) return databaseError(own.error);
+
+    const slotKey = (slot: OccupiedSlot) =>
+      `${slot.court_id}/${Date.parse(slot.start_time)}/${Date.parse(slot.end_time)}`;
+    const ownSlots = new Set(own.data.map(slotKey));
+    return json({
+      occupied: (availability.data as OccupiedSlot[]).map((slot) => ({
+        ...slot,
+        mine: ownSlots.has(slotKey(slot)),
+      })),
     });
-    return error ? databaseError(error) : json({ occupied: data });
   } catch {
     return json({ error: "error" }, 503);
   }

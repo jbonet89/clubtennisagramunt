@@ -1,6 +1,7 @@
 "use client";
 
-import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconChevronDown, IconArrowUpRight, IconSettings } from "@tabler/icons-react";
+import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconArrowUpRight, IconSettings } from "@tabler/icons-react";
+import { BookingCalendar } from "./booking-calendar";
 import { BookingTimePicker } from "./booking-time-picker";
 import { MemberBookingAside, CourtCare } from "./member-booking-aside";
 import { administrationCopy } from "@/messages/administration";
@@ -8,7 +9,7 @@ import { activityCopy } from "@/messages/activity";
 import { portalCopy } from "@/messages/portal";
 import { BookingParticipants, participantCopy } from "./booking-participants";
 import type { Participant } from "@/lib/bookings";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DateTime } from "luxon";
 import { IconCalendar as CalendarDays, IconCheck as Check, IconCopy as Copy, IconLogout as LogOut, IconBrandWhatsapp as MessageCircle, IconPlus as Plus, IconRefresh as RefreshCw, IconUsers as Users, IconUser as UserRound } from "@tabler/icons-react";
 import { adminPortalHref, getMemberReturn, type AdminTab, type MemberReturnSection } from "@/lib/admin";
@@ -19,7 +20,7 @@ import {
   CLUB_ZONE,
   clubToday,
   formatBooking,
-  getAvailableSlots,
+  getBookingTimeSlots,
   getWhatsAppMessage,
   type Booking,
   type ClubSettings,
@@ -75,9 +76,8 @@ export function BookingDashboard({
   const [members, setMembers] = useState(initialMembers);
   useEffect(() => setMembers(initialMembers), [initialMembers]);
   const [day, setDay] = useState(clubToday);
-  const [courtId, setCourtId] = useState(
-    courts.find((court) => court.status === "active")?.id ?? "",
-  );
+  const defaultCourtId = courts.find((court) => court.status === "active")?.id ?? "";
+  const [courtId, setCourtId] = useState(defaultCourtId);
   const [duration, setDuration] = useState(60);
   const [startTime, setStartTime] = useState("");
   const [timesOpen, setTimesOpen] = useState(false);
@@ -94,9 +94,19 @@ export function BookingDashboard({
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [bookingError, setBookingError] = useState("");
   const [confirmation, setConfirmation] = useState<Booking | null>(null);
+  const bookingHeading = useRef<HTMLHeadingElement>(null);
+  const returningToForm = useRef(false);
   const [copyStatus, setCopyStatus] = useState("");
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+
+  useEffect(() => {
+    if (section !== "reserve" || (!confirmation && !returningToForm.current)) return;
+    returningToForm.current = false;
+    bookingHeading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [confirmation, section]);
 
   useEffect(() => {
     if (!active) return;
@@ -139,17 +149,18 @@ export function BookingDashboard({
   }
 
   const slots = occupied && courtId
-    ? getAvailableSlots(day, duration, settings, occupied, courtId)
+    ? getBookingTimeSlots(day, duration, settings, occupied, courtId)
     : [];
-  const validSlot = slots.some((slot) => slot.value === startTime);
+  const validSlot = slots.some((slot) => slot.canStart && slot.value === startTime);
   const today = DateTime.fromISO(clubToday(), { zone: CLUB_ZONE, locale });
-  const bookingDays = Array.from(
-    { length: settings.booking_horizon_days + 1 },
+  const maxDay = today.plus({ days: settings.booking_horizon_days });
+  const quickDays = Array.from(
+    { length: Math.min(5, settings.booking_horizon_days + 1) },
     (_, index) => today.plus({ days: index }),
   );
-  const quickDays = bookingDays.slice(0, 5);
-  const otherDays = bookingDays.slice(5);
-  const selectedOtherDay = otherDays.find((date) => date.toISODate() === day);
+  const selectedDate = DateTime.fromISO(day, { zone: CLUB_ZONE, locale });
+  const hasOtherDates = !quickDays.some((date) => date.toISODate() === maxDay.toISODate());
+  const selectedOtherDay = !quickDays.some((date) => date.toISODate() === day);
   const shortDate = (date: DateTime) => {
     const month = date.toLocaleString({ month: "short" });
     return `${date.day} ${month.charAt(0).toLocaleUpperCase(locale)}${month.slice(1)}`;
@@ -164,18 +175,36 @@ export function BookingDashboard({
       : booking.status === "cancelled" ||
         DateTime.fromISO(booking.start_time).toMillis() <= now,
   );
-  const whatsapp = confirmation
-    ? getWhatsAppMessage(confirmation, locale)
-    : null;
-  function apiError(value: unknown) {
-    setError(copy[String(value) as keyof MemberCopy] ?? copy.error);
+  const whatsapp = confirmation ? getWhatsAppMessage(confirmation, locale) : null;
+  const confirmedWhen = confirmation ? formatBooking(confirmation, locale) : null;
+
+  function startNewBooking() {
+    returningToForm.current = true;
+    setDay(clubToday());
+    setCourtId(defaultCourtId);
+    setDuration(60);
+    setStartTime("");
+    setTimesOpen(false);
+    setMode("singles");
+    setParticipants([{ kind: "member", name: "" }]);
+    setOccupied(null);
+    setAvailabilityError(false);
+    setRefresh((value) => value + 1);
+    setError("");
+    setBookingError("");
+    setCopyStatus("");
+    setConfirmation(null);
+  }
+
+  function apiError(value: unknown, report = setError) {
+    report(copy[String(value) as keyof MemberCopy] ?? copy.error);
   }
   async function book(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || !validSlot || !validPlayers || availabilityError) return;
     setBusy("booking");
     setError("");
-    setConfirmation(null);
-    setCopyStatus("");
+    setBookingError("");
     try {
       const response = await fetch("/api/bookings", {
         method: "POST",
@@ -184,16 +213,17 @@ export function BookingDashboard({
       });
       const data = await response.json();
       if (!response.ok) {
-        apiError(data.error);
+        apiError(data.error, setBookingError);
         if (response.status === 409) setRefresh((value) => value + 1);
         return;
       }
+      if (!data.booking?.id) throw new Error("Missing booking confirmation");
       setConfirmation(data.booking);
       setBookings((current) => [data.booking, ...current]);
       setRefresh((value) => value + 1);
       setTab("upcoming");
     } catch {
-      setError(copy.error);
+      setBookingError(copy.error);
     } finally {
       setBusy("");
     }
@@ -328,10 +358,14 @@ export function BookingDashboard({
           ))}
       </nav>
       <div className="member-content" key={section}>
-        {!(section==="account"&&!active&&membership) && <h1 className="member-section-heading">
+        {!(section==="account"&&!active&&membership) && !(section === "reserve" && confirmation) && <h1
+          className="member-section-heading"
+          ref={section === "reserve" ? bookingHeading : undefined}
+          tabIndex={section === "reserve" ? -1 : undefined}
+        >
           {section === "matches" ? activityCopy[locale].title : section === "reserve" ? portal.reserve : navigation.find((item) => item.id === section)?.label}
         </h1>}
-        {section === "reserve" && <p className="portal-intro">{portal.hello}, {profile.full_name}</p>}
+        {section === "reserve" && !confirmation && <p className="portal-intro">{portal.hello}, {profile.full_name}</p>}
         {section === "matches" && active && (
           <MemberActivity bookings={bookings} locale={locale} />
         )}
@@ -364,23 +398,26 @@ export function BookingDashboard({
             {error}
           </p>
         ) : null}
-        {section === "reserve" && confirmation && whatsapp ? (
+        {section === "reserve" && confirmation && whatsapp && confirmedWhen ? (
           <section
             className="booking-confirmation"
             data-testid="booking-confirmation"
+            aria-labelledby="booking-confirmation-heading"
           >
-            <p className="confirmation-heading" role="status">
-              <Check size={19} aria-hidden="true" />
+            <h1 id="booking-confirmation-heading" className="confirmation-heading" ref={bookingHeading} tabIndex={-1}>
+              <span className="confirmation-check"><Check size={22} aria-hidden="true" /></span>
               {copy.bookingSuccess}
-            </p>
-            <h2>{confirmation.court_name}</h2>
-            <p>
-              {formatBooking(confirmation, locale).date} ·{" "}
-              {formatBooking(confirmation, locale).time}
-            </p>
-            <p>
-              {confirmation.players} · {copy.free}
-            </p>
+            </h1>
+            <div className="confirmation-summary">
+              <h2>{confirmation.court_name}</h2>
+              <p className="confirmation-time">{confirmedWhen.time}</p>
+              <p>{confirmedWhen.date}</p>
+              <p className="confirmation-players">
+                <Users size={17} aria-hidden="true" />
+                <span>{confirmation.players}</span>
+              </p>
+              <p className="confirmation-price">{copy.free}</p>
+            </div>
             <div className="share-actions">
               <a
                 className={buttonVariants({ variant: "default" })}
@@ -391,8 +428,15 @@ export function BookingDashboard({
                 <MessageCircle size={18} aria-hidden="true" />
                 {copy.share}
               </a>
-              <Button
-                variant="outline"
+              <Button variant="outline" onClick={startNewBooking}>
+                <Plus size={18} aria-hidden="true" />
+                {copy.bookAgain}
+              </Button>
+            </div>
+            <div className="confirmation-share-tools">
+              <button
+                type="button"
+                className="confirmation-copy"
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(whatsapp.text);
@@ -404,21 +448,21 @@ export function BookingDashboard({
               >
                 <Copy size={16} aria-hidden="true" />
                 {copy.copy}
-              </Button>
+              </button>
+              <details>
+                <summary>{copy.whatsappText}</summary>
+                <textarea
+                  aria-label={copy.whatsappText}
+                  readOnly
+                  value={whatsapp.text}
+                  rows={6}
+                />
+              </details>
             </div>
-            {copyStatus ? <p role="status">{copyStatus}</p> : null}
-            <details>
-              <summary>{copy.whatsappText}</summary>
-              <textarea
-                aria-label={copy.whatsappText}
-                readOnly
-                value={whatsapp.text}
-                rows={10}
-              />
-            </details>
+            <p className="confirmation-copy-status" role="status">{copyStatus}</p>
           </section>
         ) : null}
-        {active && section === "reserve" ? (
+        {active && section === "reserve" && !confirmation ? (
           <div className="reserve-layout"><div className="reserve-primary"><section
             className="member-booking-section"
             aria-labelledby="new-booking-title"
@@ -441,7 +485,7 @@ export function BookingDashboard({
                 <span className="booking-zone">{copy.zone}</span>
               </p>
             </div>
-            <form onSubmit={book} className="booking-form">
+            <form onSubmit={book} className="booking-form" aria-busy={busy === "booking"}>
               <fieldset disabled={!ready || Boolean(busy)}>
                 <div className="booking-step"><h3>{portal.court}</h3><div className="court-options" role="group" aria-label={copy.court}>{courts.map((court,i)=><button key={court.id} type="button" data-surface={court.surface} disabled={court.status!=="active"} aria-pressed={courtId===court.id} onClick={() => selectCourt(court.id)}><span>{court.name}</span><strong>{court.surface==="clay"?"Terra batida":"Quick"}</strong><span className="court-lines" aria-hidden="true"/><small>{String(i+1).padStart(2,"0")}</small></button>)}</div></div>
                 <div className="booking-date-duration">
@@ -463,28 +507,16 @@ export function BookingDashboard({
                           </button>
                         );
                       })}
-                      {otherDays.length > 0 && (
-                        <div className="more-booking-days" data-selected={Boolean(selectedOtherDay)}>
-                          <span aria-hidden="true">
-                            {selectedOtherDay ? (
-                              <>
-                                <span>{selectedOtherDay.toFormat("ccc")}</span>
-                                <strong>{shortDate(selectedOtherDay)}</strong>
-                              </>
-                            ) : portal.otherDates}
-                            <IconChevronDown size={14} />
-                          </span>
-                          <select
-                            aria-label={portal.otherDates}
-                            value={selectedOtherDay ? day : ""}
-                            onChange={(event) => selectDay(event.target.value)}
-                          >
-                            <option value="" disabled>{portal.otherDates}</option>
-                            {otherDays.map((date) => (
-                              <option key={date.toISODate()} value={date.toISODate()!}>{fullDate(date)}</option>
-                            ))}
-                          </select>
-                        </div>
+                      {hasOtherDates && (
+                        <BookingCalendar
+                          locale={locale}
+                          min={today}
+                          max={maxDay}
+                          selected={selectedDate}
+                          triggerLabel={portal.otherDates}
+                          selectedLabel={selectedOtherDay ? shortDate(selectedDate) : undefined}
+                          onSelect={selectDay}
+                        />
                       )}
                     </div>
                   </div>
@@ -519,7 +551,7 @@ export function BookingDashboard({
                   />
                 </div>
                 <BookingParticipants locale={locale} mode={mode} setMode={setMode} participants={participants} onChange={setParticipants} name={profile.full_name} userId={profile.id}/>
-                <div className="booking-summary"><div><strong>{courts.find(c=>c.id===courtId)?.name} · {duration} min · {t[mode]}</strong><p>{startTime ? slots.find(s=>s.value===startTime)?.label.split(" (")[0] : copy.chooseTime}</p></div><span>{copy.free}</span></div>
+                <div className="booking-summary"><div><strong>{courts.find(c=>c.id===courtId)?.name} · {duration} min · {t[mode]}</strong><p>{validSlot ? slots.find(s=>s.value===startTime)?.label.split(" (")[0] : copy.chooseTime}</p></div><span>{copy.free}</span></div>
                 {availabilityError ? (
                   <p role="alert" className="form-error">
                     {copy.availabilityError}
@@ -529,6 +561,7 @@ export function BookingDashboard({
                     {copy.noSlots}
                   </p>
                 ) : null}
+                {bookingError && <p className="form-error" role="alert">{bookingError}</p>}
                 <div className="booking-form-actions">
                   <Button
                     type="submit"
@@ -536,7 +569,7 @@ export function BookingDashboard({
                       !validSlot || availabilityError || !validPlayers
                     }
                   >
-                    {busy === "booking" ? copy.loading : copy.confirm}
+                    {busy === "booking" ? copy.bookingPending : copy.confirm}
                   </Button>
                   <Button
                     variant="outline"

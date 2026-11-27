@@ -17,6 +17,7 @@ export type OccupiedSlot = {
   court_id: string;
   start_time: string;
   end_time: string;
+  mine?: boolean;
 };
 export type Participant = { kind: "member" | "guest"; member_id?: string; name: string };
 export type Booking = {
@@ -110,7 +111,15 @@ export function getWhatsAppMessage(booking: Booking, locale: Locale) {
   ].join("\n");
   return { text, url: `https://wa.me/?text=${encodeURIComponent(text)}` };
 }
-export function getAvailableSlots(
+export type BookingTimeSlot = {
+  value: string;
+  label: string;
+  time: string;
+  state: "free" | "busy" | "mine";
+  canStart: boolean;
+};
+
+export function getBookingTimeSlots(
   day: string,
   duration: number,
   settings: ClubSettings,
@@ -131,27 +140,49 @@ export function getAvailableSlots(
           minute: settings.closing_minute % 60,
         });
   const now = DateTime.now();
-  const result: { value: string; label: string }[] = [];
+  const reservations = occupied
+    .filter((slot) => slot.court_id === courtId)
+    .map((slot) => ({
+      start: Date.parse(slot.start_time),
+      end: Date.parse(slot.end_time),
+      mine: slot.mine,
+    }));
+  const result: BookingTimeSlot[] = [];
   for (
     let start = open;
-    start.plus({ minutes: duration }) <= close;
+    start.plus({ minutes: 30 }) <= close;
     start = start.plus({ minutes: 30 })
   ) {
+    const blockEnd = start.plus({ minutes: 30 });
+    if (blockEnd <= now) continue;
+
+    const startMillis = start.toMillis();
+    const reservation = reservations.find(
+      (slot) => slot.start < blockEnd.toMillis() && slot.end > startMillis,
+    );
+    if (start <= now && !reservation) continue;
+
     const end = start.plus({ minutes: duration });
-    if (
-      start <= now ||
-      occupied.some(
-        (slot) =>
-          slot.court_id === courtId &&
-          DateTime.fromISO(slot.start_time) < end &&
-          DateTime.fromISO(slot.end_time) > start,
-      )
-    )
-      continue;
+    const canStart = start > now && end <= close && !reservations.some(
+      (slot) => slot.start < end.toMillis() && slot.end > startMillis,
+    );
+    const time = start.toFormat("HH:mm");
+    const labelEnd = canStart ? end : blockEnd;
     result.push({
       value: start.toUTC().toISO()!,
-      label: `${start.toFormat("HH:mm")} – ${end.toFormat("HH:mm")} (${start.toFormat("ZZ")})`,
+      label: `${time} – ${labelEnd.toFormat("HH:mm")} (${start.toFormat("ZZ")})`,
+      time,
+      state: reservation ? (reservation.mine ? "mine" : "busy") : "free",
+      canStart,
     });
   }
   return result;
+}
+
+export function getAvailableSlots(
+  ...args: Parameters<typeof getBookingTimeSlots>
+) {
+  return getBookingTimeSlots(...args)
+    .filter((slot) => slot.canStart)
+    .map(({ value, label }) => ({ value, label }));
 }

@@ -167,49 +167,6 @@
   text-decoration: underline;
   word-break: break-word;
 }
-.booking-confirmation {
-  padding: 30px;
-  background: #edf8df;
-  border: 1px solid #b7d493;
-  border-radius: 14px;
-  margin: 25px 0 35px;
-  line-height: 1.8;
-}
-.confirmation-heading {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 14px;
-  font-weight: 700;
-  color: #345224;
-  margin-bottom: 15px;
-}
-.booking-confirmation h2 {
-  font-size: 25px;
-  margin-bottom: 10px;
-}
-.booking-confirmation p {
-  font-size: 14px;
-}
-.share-actions {
-  display: flex;
-  gap: 15px;
-  flex-wrap: wrap;
-  margin: 22px 0;
-}
-.booking-confirmation details {
-  margin-top: 20px;
-  font-size: 12px;
-}
-.booking-confirmation summary {
-  cursor: pointer;
-}
-.booking-confirmation textarea {
-  margin-top: 15px;
-  font-size: 13px;
-  line-height: 1.7;
-  resize: vertical;
-}
 .member-booking-section,
 .member-reservations,
 .member-approval {
@@ -430,20 +387,7 @@
   .booking-card-actions .text-link {
     font-size: 12px;
   }
-  .booking-confirmation {
-    padding: 24px 20px;
-  }
-  .share-actions {
-    display: grid;
-    gap: 12px;
-  }
-  .share-actions a {
-    font-size: 11px;
-    padding: 0 12px;
-    white-space: normal;
-    min-height: 48px;
-    height: auto;
-  }
+
   .member-approval li {
     align-items: flex-start;
     flex-direction: column;
@@ -504,9 +448,9 @@
 .court-lines:before,.court-lines:after {content:"";position:absolute;inset:12px 8px;border:1px solid currentColor;}
 .court-lines:after {inset:46px 0 auto;border-width:1px 0 0;}
 .quick-days {display:flex;gap:8px;margin:0 0 24px;}
-.quick-days button {display:grid;gap:4px;flex:1;max-width:88px;min-height:70px;padding:10px;background:#f0eee8;border-radius:8px;cursor:pointer;}
-.quick-days strong {font-size:23px;}
-.quick-days button[aria-pressed=true],.format-control button[aria-pressed=true],.slot-options button[aria-pressed=true] {background:#001f9d;color:white;border-color:#001f9d;}
+.quick-days>button {display:grid;gap:4px;flex:1;max-width:88px;min-height:70px;padding:10px;background:#f0eee8;border-radius:8px;cursor:pointer;}
+.quick-days>button strong {font-size:23px;}
+.quick-days>button[aria-pressed=true],.format-control button[aria-pressed=true],.slot-options button[aria-pressed=true] {background:#001f9d;color:white;border-color:#001f9d;}
 .slot-options {display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:24px 0;max-height:300px;overflow:auto;scrollbar-color:#757686 #f0eee8;}
 .slot-options button {display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:10px;border:1px solid #c5c5d8;border-radius:8px;background:#fbf9f3;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums;}
 .booking-players {margin:30px 0;border-top:1px solid #e4e2dd;padding-top:24px;}
@@ -541,9 +485,9 @@
 @font-face {font-family:'Plus Jakarta Sans';src:url('/fonts/plus-jakarta-sans.ttf') format('truetype');font-weight:200 800;font-display:swap;}
 .member-app {--font-space:'Space Grotesk';font-family:'Plus Jakarta Sans',sans-serif;--primary:#001f9d;--primary-foreground:#fff;--border:#e4e2dd;}
 .member-app input:hover,.member-app select:hover{border-color:#757686;}
-.quick-days button:hover,.format-control button:hover,.slot-options button:hover{outline:1px solid #001f9d;outline-offset:2px;}
+.quick-days>button:hover,.format-control button:hover,.slot-options button:hover{outline:1px solid #001f9d;outline-offset:2px;}
 
 
-.booking-form fieldset{min-inline-size:0;min-width:0;width:100%}.booking-form fieldset>div{min-width:0}.court-options button,.quick-days button{min-width:0}.member-navigation{align-self:start}.member-content>section>form{min-width:0}.member-app .booking-form-actions button{white-space:normal}
+.booking-form fieldset{min-inline-size:0;min-width:0;width:100%}.booking-form fieldset>div{min-width:0}.court-options button,.quick-days>button{min-width:0}.member-navigation{align-self:start}.member-content>section>form{min-width:0}.member-app .booking-form-actions button{white-space:normal}
 
 .member-topbar-links>a{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.match-history h4 svg,.match-history p svg,.match-history strong svg{display:inline-block;vertical-align:middle;margin-right:5px}.member-activity h3{font-size:20px;margin-top:28px}.member-activity meter::-webkit-meter-optimum-value{background:#001f9d}.member-activity meter::-moz-meter-bar{background:#001f9d}

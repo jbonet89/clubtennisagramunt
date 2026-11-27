@@ -6,6 +6,25 @@
 .member-app .member-topbar{min-height:76px;padding:14px 28px;border-bottom:5px solid #d0f038}
 .member-app .member-navigation a{font-size:12px;padding:12px;min-height:44px}
 .member-app .member-navigation svg{flex:none;width:18px;height:18px}
+.booking-confirmation{max-width:680px;padding:clamp(16px,4vw,32px);border-radius:12px;background:#fff}
+.member-app .confirmation-heading{display:flex;align-items:center;gap:12px;margin:0 0 20px;font-size:28px;line-height:1.15}
+.confirmation-check{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:8px;background:#e2efd8;color:#345224}
+.confirmation-summary{padding:16px;border-radius:8px;background:#f5f3ed;overflow-wrap:anywhere}
+.member-app .confirmation-summary h2{margin:0 0 6px;font-size:18px;line-height:1.25}
+.confirmation-summary p{margin:0;color:#444655;font-size:13px;line-height:1.55}
+.confirmation-summary .confirmation-time{color:#001f9d;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.confirmation-summary .confirmation-players{display:flex;align-items:flex-start;gap:7px;margin-top:12px}
+.confirmation-players svg{flex:none;margin-top:2px}
+.confirmation-summary .confirmation-price{margin-top:4px}
+.share-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.share-actions>a,.share-actions>button{min-height:44px;height:auto;padding:10px 14px;border-radius:7px;font-size:13px;white-space:normal;text-align:center}
+.confirmation-share-tools{color:#444655;font-size:12px}
+.confirmation-copy{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#001f9d;cursor:pointer}
+.confirmation-share-tools summary{width:fit-content;min-height:44px;padding-block:12px;cursor:pointer}
+.confirmation-share-tools textarea{margin:0 0 8px;resize:vertical}
+.confirmation-copy-status{margin:0;font-size:12px}
+@media(max-width:520px){.member-app .confirmation-heading{font-size:22px}.share-actions{display:grid}}
+
 .reserve-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start}
 .reserve-primary{min-width:0;display:grid;gap:24px}
 .member-app .reserve-layout .member-booking-section{margin:0;padding:24px;border:0;border-radius:12px;background:#fff}
@@ -28,15 +47,22 @@
 .reserve-layout .court-options small{font-size:38px;bottom:2px}
 .booking-date-duration{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:20px;align-items:start}
 .reserve-layout .quick-days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:0}
-.reserve-layout .quick-days button,
-.more-booking-days{display:grid;place-content:center;min-height:62px;max-width:none;padding:8px 3px;border-radius:6px;gap:3px;text-align:center}
-.reserve-layout .quick-days button span,.more-booking-days span{font-size:10px}
-.reserve-layout .quick-days strong{font-size:13px;white-space:nowrap}
-.more-booking-days{position:relative;background:#f0eee8}
-.more-booking-days>span{display:grid;justify-items:center;gap:2px;line-height:1.2}
-.more-booking-days[data-selected=true]{background:#001f9d;color:#fff}
-.more-booking-days select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.more-booking-days:hover,.more-booking-days:focus-within{outline:1px solid #001f9d;outline-offset:2px}
+.reserve-layout .quick-days>button{display:grid;place-content:center;justify-items:center;min-height:62px;max-width:none;padding:8px 3px;border-radius:6px;gap:3px;text-align:center}
+.reserve-layout .quick-days>button span{font-size:10px}
+.reserve-layout .quick-days>button strong{font-size:13px;white-space:nowrap}
+.booking-calendar{position:fixed;inset:0;margin:auto;width:min(360px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:16px;border:1px solid #c5c5d8;border-radius:12px;background:#fff;color:#1b1c18}
+.booking-calendar::backdrop{background:#000f5d55}
+.booking-calendar-header,.booking-calendar-month{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.member-app .booking-calendar-header h2{margin:0;font-size:16px}
+.booking-calendar-month strong{font-size:13px}
+.booking-calendar-month strong::first-letter{text-transform:uppercase}
+.reserve-layout .booking-calendar button{display:grid;place-content:center;min-width:0;min-height:40px;margin:0;padding:0 4px;background:transparent;border-radius:6px;cursor:pointer;font-size:13px}
+.reserve-layout .booking-calendar button:disabled,.reserve-layout .booking-calendar button[aria-disabled=true]{color:#757686;cursor:default}
+.reserve-layout .booking-calendar button[aria-current=date]{box-shadow:inset 0 0 0 1px #001f9d}
+.reserve-layout .booking-calendar button[aria-pressed=true]:not(:disabled){background:#001f9d;color:#fff}
+.reserve-layout .booking-calendar button:not(:disabled):not([aria-disabled=true]):hover,.reserve-layout .booking-calendar button:focus-visible{outline:2px solid #001f9d;outline-offset:1px}
+.booking-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.booking-calendar-days>span{padding-block:5px;color:#444655;font-size:11px}
 .member-app .reserve-layout input,.member-app .reserve-layout select{padding:11px 10px;font-size:13px;min-height:44px;border-color:#c5c5d8;border-radius:6px}
 .booking-date-duration small{font-size:11px;color:#444655;font-weight:400}
 .reserve-layout .booking-players{margin:0;padding:20px 0 0;border-top:1px solid #e4e2dd}
@@ -87,12 +113,21 @@
 .time-picker-trigger:disabled{cursor:not-allowed;opacity:.6}
 .time-picker-trigger[data-selected=true]{background:#001f9d;border-color:#001f9d;color:#fff}
 .time-picker-trigger[data-selected=true]>svg,.time-picker-trigger[data-selected=true] small{color:#fff}
-.time-picker-trigger:not(:disabled):hover,.time-picker-blocks button:hover{border-color:#001f9d}
+.time-picker-trigger:not(:disabled):hover,.time-picker-blocks button:not(:disabled):hover{border-color:#001f9d}
 .time-picker-trigger:focus-visible,.time-picker-blocks button:focus-visible{outline:2px solid #001f9d;outline-offset:2px}
 .time-picker-panel{margin-top:8px;padding:10px;border:1px solid #e4e2dd;border-radius:8px;background:#f5f3ed}
 .time-picker-panel p{margin:4px;font-size:12px;color:#444655}
 .time-picker-blocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
-.time-picker-blocks button{min-height:44px;padding:6px 4px;border:1px solid #c5c5d8;border-radius:6px;background:#fff;font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer}
+.time-picker-blocks button{display:flex;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:6px 4px;border:1px solid #c5c5d8;border-radius:6px;background:#fff;font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer}
+.time-picker-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;padding:0;list-style:none;font-size:11px;color:#444655}
+.time-picker-legend li{display:flex;align-items:center;gap:5px}
+.time-picker-swatch{display:grid;place-content:center;width:15px;height:15px;border:1px solid #c5c5d8;border-radius:4px;background:#fff}
+.time-picker-blocks button:disabled{cursor:default}
+.time-picker-blocks button[data-state=free]:disabled{border-style:dashed;color:#444655}
+.time-picker-legend [data-state=busy] .time-picker-swatch,.time-picker-blocks button[data-state=busy]{background:#e4e2dd;border-color:#e4e2dd;color:#444655}
+.time-picker-blocks button[data-state=busy]{text-decoration:line-through}
+.time-picker-legend [data-state=mine] .time-picker-swatch,.time-picker-blocks button[data-state=mine]{background:#dee0ff;border-color:#bbc3ff;color:#001f9d}
+.time-picker-blocks button[data-in-selection=true]{background:#1434cb;color:#fff;border-color:#1434cb}
 .time-picker-blocks button[aria-pressed=true]{background:#001f9d;color:#fff;border-color:#001f9d}
 @media(max-width:1100px){.member-app .member-workspace{grid-template-columns:172px minmax(0,1fr);gap:24px}.reserve-layout{grid-template-columns:minmax(0,1fr) 220px;gap:18px}.member-app .reserve-layout .member-booking-section{padding:20px}.booking-date-duration{grid-template-columns:minmax(0,1fr) 96px;gap:12px}.reserve-layout .participant-row{grid-template-columns:100px minmax(0,1fr)}}
 @media(max-width:950px){.reserve-layout{grid-template-columns:1fr}.booking-aside{grid-template-columns:1fr 1fr}.member-app .member-workspace{grid-template-columns:160px minmax(0,1fr);gap:24px}.member-app .court-care{grid-template-columns:90px minmax(0,1fr)}.court-care img{width:90px;height:110px}}

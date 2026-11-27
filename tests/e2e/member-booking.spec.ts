@@ -100,6 +100,16 @@ test("soci: reserva real, persistència, text WhatsApp, cancel·lació i sortida
   expect(error).toBeNull();
   expect(rows).toHaveLength(1);
   const saved = rows![0];
+  const availability = await page.request.get(`/api/bookings?day=${day}`);
+  expect(availability.ok()).toBe(true);
+  const { occupied } = await availability.json();
+  const ownSlot = occupied.find(
+    (slot: { court_id: string; start_time: string }) =>
+      slot.court_id === saved.court_id && Date.parse(slot.start_time) === Date.parse(saved.start_time),
+  );
+  expect(ownSlot?.mine).toBe(true);
+  expect(Date.parse(ownSlot?.end_time)).toBe(Date.parse(saved.end_time));
+  expect(Object.keys(ownSlot).sort()).toEqual(["court_id", "end_time", "mine", "start_time"]);
   expect(saved.court_id).toBe(courts!.id);
   expect(saved.user_id).toBe(user.id);
   expect(saved.payment_status).toBe("free_member");
