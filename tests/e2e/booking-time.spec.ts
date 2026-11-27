@@ -38,6 +38,7 @@ test("Europe/Madrid: canvis d'hora i límits de solapament", () => {
 
 test("WhatsApp conserva data local, accents, emojis i codificació", () => {
   const booking: Booking = {
+    user_id: "10000000-0000-4000-8000-000000000001",
     id: "test",
     court_id: "court",
     players: "Joan & Gener",

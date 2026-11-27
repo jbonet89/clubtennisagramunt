@@ -26,6 +26,7 @@ export function isParticipantReady(participant: Participant) {
     : participant.name.trim().length >= 2;
 }
 export type Booking = {
+  user_id: string;
   match_format?: "singles" | "doubles" | null;
   participants?: Participant[];
   id: string;

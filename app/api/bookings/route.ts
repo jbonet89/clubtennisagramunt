@@ -17,9 +17,8 @@ export async function GET(request: NextRequest) {
     const start = DateTime.fromISO(day, { zone: CLUB_ZONE });
     const [availability, own] = await Promise.all([
       supabase.rpc("get_court_availability", { p_day: day }),
-      supabase.from("bookings")
+      supabase.rpc("my_member_bookings")
         .select("court_id,start_time,end_time")
-        .eq("user_id", profile.id)
         .eq("status", "confirmed")
         .lt("start_time", start.plus({ days: 1 }).toISO()!)
         .gt("end_time", start.toISO()!),
@@ -29,7 +28,7 @@ export async function GET(request: NextRequest) {
 
     const slotKey = (slot: OccupiedSlot) =>
       `${slot.court_id}/${Date.parse(slot.start_time)}/${Date.parse(slot.end_time)}`;
-    const ownSlots = new Set(own.data.map(slotKey));
+    const ownSlots = new Set((own.data as OccupiedSlot[]).map(slotKey));
     return json({
       occupied: (availability.data as OccupiedSlot[]).map((slot) => ({
         ...slot,
@@ -75,7 +74,7 @@ export async function POST(request: NextRequest) {
     const [saved, court] = await Promise.all([
       supabase
         .from("bookings")
-        .select("id,court_id,players,start_time,end_time,status,payment_status,match_format,participants")
+        .select("id,user_id,court_id,players,start_time,end_time,status,payment_status,match_format,participants")
         .eq("id", id)
         .single(),
       supabase.from("courts").select("name").eq("id", courtId).single(),

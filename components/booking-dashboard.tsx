@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DateTime } from "luxon";
 import { IconCalendar as CalendarDays, IconCheck as Check, IconCopy as Copy, IconLogout as LogOut, IconBrandWhatsapp as MessageCircle, IconPlus as Plus, IconRefresh as RefreshCw, IconUsers as Users, IconUser as UserRound } from "@tabler/icons-react";
 import { adminPortalHref, getMemberReturn, type AdminTab, type MemberReturnSection } from "@/lib/admin";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import type { MemberCopy } from "@/messages/members";
 import {
@@ -73,7 +73,9 @@ export function BookingDashboard({
     profile.member_active && ["member", "admin"].includes(profile.role);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
+  const router = useRouter();
   const [bookings, setBookings] = useState(initialBookings);
+  useEffect(() => setBookings(initialBookings), [initialBookings]);
   const [members, setMembers] = useState(initialMembers);
   useEffect(() => setMembers(initialMembers), [initialMembers]);
   const [day, setDay] = useState(clubToday);
@@ -234,6 +236,7 @@ export function BookingDashboard({
       setBookings((current) => [data.booking, ...current]);
       setRefresh((value) => value + 1);
       setTab("upcoming");
+      router.refresh();
     } catch {
       setBookingError(copy.error);
     } finally {
@@ -260,6 +263,7 @@ export function BookingDashboard({
       );
       if (confirmation?.id === booking.id) setConfirmation(null);
       setRefresh((value) => value + 1);
+      router.refresh();
     } catch {
       setError(copy.error);
     } finally {
@@ -377,7 +381,7 @@ export function BookingDashboard({
         </h1>}
         {section === "reserve" && !confirmation && <p className="portal-intro">{portal.hello}, {profile.full_name}</p>}
         {section === "matches" && active && (
-          <MemberActivity bookings={bookings} locale={locale} />
+          <MemberActivity bookings={bookings} userId={profile.id} locale={locale} />
         )}
         {section === "more" && (
           <section className="member-more">
@@ -672,15 +676,17 @@ export function BookingDashboard({
                             <MessageCircle size={17} aria-hidden="true" />
                             {copy.share}
                           </a>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={Boolean(busy)}
-                            onClick={() => cancel(booking)}
-                          >
-                            <IconX size={17} aria-hidden="true" />
-                            {busy === booking.id ? copy.loading : copy.cancel}
-                          </Button>
+                          {booking.user_id === profile.id && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={Boolean(busy)}
+                              onClick={() => cancel(booking)}
+                            >
+                              <IconX size={17} aria-hidden="true" />
+                              {busy === booking.id ? copy.loading : copy.cancel}
+                            </Button>
+                          )}
                         </div>
                       ) : null}
                     </article>

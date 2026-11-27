@@ -56,9 +56,8 @@ export default async function MemberPage({
         .select("opening_minute,closing_minute,booking_horizon_days")
         .single(),
       supabase
-        .from("bookings")
-        .select("id,court_id,players,start_time,end_time,status,payment_status,match_format,participants")
-        .eq("user_id", profile.id)
+        .rpc("my_member_bookings")
+        .select("id,user_id,court_id,players,start_time,end_time,status,payment_status,match_format,participants")
         .order("start_time", { ascending: false })
         .limit(100),
       isAdmin && section === "members"

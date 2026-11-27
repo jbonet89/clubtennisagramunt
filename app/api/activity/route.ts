@@ -1,26 +1,61 @@
-import {NextRequest} from "next/server";
-import {getMemberSession} from "@/lib/member-server";
-import {sameOrigin} from "@/lib/api";
-const reply=(value:unknown,status=200)=>Response.json(value,{status,headers:{"Cache-Control":"no-store"}});
-export async function GET(){
- const {supabase,profile}=await getMemberSession();if(!profile)return reply({error:"Accés restringit"},401);
- const [results,details]=await Promise.all([supabase.from("member_results").select("booking_id,sets").eq("user_id",profile.id),supabase.from("profiles").select("full_name,phone").eq("id",profile.id).single()]);
- if(results.error||details.error)return reply({error:"No s’han pogut carregar les dades"},503);
- return reply({results:results.data,profile:details.data});
+import type { NextRequest } from "next/server";
+import { getMemberSession } from "@/lib/member-server";
+import { sameOrigin } from "@/lib/api";
+
+const resultColumns = "booking_id,user_id,sets,partner_index,confirmed_at,updated_at";
+const reply = (value: unknown, status = 200) =>
+  Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
+
+export async function GET() {
+  const { supabase, profile } = await getMemberSession();
+  if (!profile) return reply({ error: "Accés restringit" }, 401);
+  const [results, details] = await Promise.all([
+    supabase.from("member_results").select(`${resultColumns},bookings(user_id,participants)`)
+      .order("updated_at"),
+    supabase.from("profiles").select("full_name,phone").eq("id", profile.id).single(),
+  ]);
+  if (results.error || details.error)
+    return reply({ error: "No s’han pogut carregar les dades" }, 503);
+  return reply({ results: results.data, profile: details.data });
 }
-export async function POST(request:NextRequest){
- if(!sameOrigin(request))return reply({error:"Accés restringit"},403);
- const {supabase,profile}=await getMemberSession();if(!profile)return reply({error:"Accés restringit"},401);
- try{
- const b=await request.json();
- if(b.action==="profile"){
- if(typeof b.full_name!=="string"||!b.full_name.trim()||b.full_name.length>100||typeof b.phone!=="string"||b.phone.length>40)return reply({error:"Revisa el nom i el telèfon"},400);
- const {error}=await supabase.from("profiles").update({full_name:b.full_name.trim(),phone:b.phone.trim()}).eq("id",profile.id);
- return error?reply({error:"No s’ha pogut desar"},400):reply({ok:true});
- }
- if(!profile.member_active||!["member","admin"].includes(profile.role))return reply({error:"Accés restringit"},403);
- if(!Array.isArray(b.sets)||b.sets.length<1||b.sets.length>5||!b.sets.every((s:unknown)=>Array.isArray(s)&&s.length===2&&s.every(n=>Number.isInteger(n)&&n>=0&&n<=7)&&((Math.max(...s)===6&&Math.min(...s)<=4)||(Math.max(...s)===7&&[5,6].includes(Math.min(...s))))))return reply({error:"Introdueix sets acabats: 6–0 a 6–4, 7–5 o 7–6."},400);
- const {error}=await supabase.from("member_results").upsert({booking_id:b.booking_id,user_id:profile.id,sets:b.sets,updated_at:new Date().toISOString()},{onConflict:"booking_id"});
- return error?reply({error:"Només pots desar resultats de les teves reserves finalitzades."},400):reply({ok:true});
- }catch{return reply({error:"Dades incorrectes"},400);}
+
+export async function POST(request: NextRequest) {
+  if (!sameOrigin(request)) return reply({ error: "Accés restringit" }, 403);
+  const { supabase, profile } = await getMemberSession();
+  if (!profile) return reply({ error: "Accés restringit" }, 401);
+  try {
+    const input = await request.json();
+    if (input.action === "profile") {
+      if (typeof input.full_name !== "string" || !input.full_name.trim() ||
+          input.full_name.length > 100 || typeof input.phone !== "string" ||
+          input.phone.length > 40)
+        return reply({ error: "Revisa el nom i el telèfon" }, 400);
+      const { error } = await supabase.from("profiles")
+        .update({ full_name: input.full_name.trim(), phone: input.phone.trim() })
+        .eq("id", profile.id);
+      return error ? reply({ error: "No s’ha pogut desar" }, 400) : reply({ ok: true });
+    }
+
+    if (!profile.member_active || !["member", "admin"].includes(profile.role))
+      return reply({ error: "Accés restringit" }, 403);
+    const confirming = input.action === "confirmResult";
+    if (typeof input.booking_id !== "string" ||
+        !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.booking_id) ||
+        (confirming && !input.updated_at) ||
+        (!confirming && !Array.isArray(input.sets)))
+      return reply({ error: "Dades incorrectes" }, 400);
+
+    const { data, error } = await supabase.rpc("record_member_result", {
+      p_booking_id: input.booking_id,
+      p_sets: confirming ? null : input.sets,
+      p_partner_index: confirming ? null : input.partner_index ?? null,
+      p_expected_updated_at: input.updated_at ?? null,
+    }).select(resultColumns).single();
+    if (error?.code === "PT409") return reply({ error: "RESULT_CHANGED" }, 409);
+    if (error?.code === "42501") return reply({ error: "Accés restringit" }, 403);
+    if (error) return reply({ error: "No s’ha pogut desar el resultat" }, 400);
+    return reply({ result: data });
+  } catch {
+    return reply({ error: "Dades incorrectes" }, 400);
+  }
 }
