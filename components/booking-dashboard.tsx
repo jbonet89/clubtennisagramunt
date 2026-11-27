@@ -1,6 +1,6 @@
 "use client";
 
-import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconArrowUpRight, IconSettings } from "@tabler/icons-react";
+import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconArrowUpRight, IconSettings, IconX } from "@tabler/icons-react";
 import { BookingCalendar } from "./booking-calendar";
 import { BookingTimePicker } from "./booking-time-picker";
 import { MemberBookingAside, CourtCare } from "./member-booking-aside";
@@ -639,9 +639,10 @@ export function BookingDashboard({
                           <CalendarReminder
                             booking={booking}
                             userId={profile.id}
+                            outlined
                           />
                           <a
-                            className="text-link"
+                            className={buttonVariants({ variant: "outline", size: "sm" })}
                             href={share.url}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -651,9 +652,11 @@ export function BookingDashboard({
                           </a>
                           <Button
                             variant="outline"
+                            size="sm"
                             disabled={Boolean(busy)}
                             onClick={() => cancel(booking)}
                           >
+                            <IconX size={17} aria-hidden="true" />
                             {busy === booking.id ? copy.loading : copy.cancel}
                           </Button>
                         </div>

@@ -5,6 +5,7 @@ import {useEffect,useState,type FormEvent} from "react";
 import { IconTrophy, IconBallTennis, IconCalendar, IconArrowUpRight, IconPlus, IconCheck, IconChartBar } from "@tabler/icons-react";
 import { Link } from "@/i18n/navigation";
 import { portalCopy } from "@/messages/portal";
+import { buttonVariants } from "./ui/button";
 import { activityCopy } from "@/messages/activity";
 import type { Locale } from "@/i18n/routing";
 import type {Booking,Profile} from "@/lib/bookings";
@@ -81,4 +82,55 @@ export function MemberProfile({profile,locale}:{profile:Profile;locale:"ca"|"es"
 export function BookingReminders({bookings,userId}:{bookings:Booking[];userId:string}){
  const [notice,setNotice]=useState("");useEffect(()=>{const sent=new Set<string>();function check(){const minutes=Number(localStorage.getItem("cta-reminder-"+userId)??30);if(!minutes)return;for(const b of bookings){const remaining=new Date(b.start_time).getTime()-Date.now();const key=b.id+":"+minutes;if(b.status!=="confirmed"||remaining<=0||remaining>minutes*60000||sent.has(key))continue;sent.add(key);const text=`La teva reserva a ${b.court_name} comença a les ${new Date(b.start_time).toLocaleTimeString("ca-ES",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"})}.`;setNotice(text);if("Notification" in window&&Notification.permission==="granted")new Notification("Club Tennis Agramunt",{body:text,tag:key});}}check();const timer=setInterval(check,30000);window.addEventListener("cta-reminder-change",check);return()=>{clearInterval(timer);window.removeEventListener("cta-reminder-change",check);};},[bookings,userId]);return notice?<p className="member-reminder" role="status">{notice}</p>:null;
 }
-export function CalendarReminder({booking,userId}:{booking:Booking;userId:string}){return <button className="text-link" onClick={()=>{const minutes=Number(localStorage.getItem("cta-reminder-"+userId)??30);const stamp=(s:string)=>new Date(s).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");const text=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CTA//Reserves//CA","BEGIN:VEVENT",`UID:${booking.id}@clubtennisagramunt`,`DTSTAMP:${stamp(new Date().toISOString())}`,`DTSTART:${stamp(booking.start_time)}`,`DTEND:${stamp(booking.end_time)}`,"SUMMARY:Reserva Club Tennis Agramunt",...(minutes?["BEGIN:VALARM",`TRIGGER:-PT${minutes}M`,"ACTION:DISPLAY","DESCRIPTION:Reserva de pista","END:VALARM"]:[]),"END:VEVENT","END:VCALENDAR"].join("\r\n");const url=URL.createObjectURL(new Blob([text],{type:"text/calendar;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="reserva-cta.ics";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}>Afegir al calendari amb recordatori</button>;}
+export function CalendarReminder({
+  booking,
+  userId,
+  outlined = false,
+}: {
+  booking: Booking;
+  userId: string;
+  outlined?: boolean;
+}) {
+  function downloadReminder() {
+    const minutes = Number(localStorage.getItem("cta-reminder-" + userId) ?? 30);
+    const stamp = (date: string) =>
+      new Date(date).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const text = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//CTA//Reserves//CA",
+      "BEGIN:VEVENT",
+      `UID:${booking.id}@clubtennisagramunt`,
+      `DTSTAMP:${stamp(new Date().toISOString())}`,
+      `DTSTART:${stamp(booking.start_time)}`,
+      `DTEND:${stamp(booking.end_time)}`,
+      "SUMMARY:Reserva Club Tennis Agramunt",
+      ...(minutes ? [
+        "BEGIN:VALARM",
+        `TRIGGER:-PT${minutes}M`,
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Reserva de pista",
+        "END:VALARM",
+      ] : []),
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+    const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "reserva-cta.ics";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  return (
+    <button
+      type="button"
+      className={outlined ? buttonVariants({ variant: "outline", size: "sm" }) : "text-link"}
+      onClick={downloadReminder}
+    >
+      {outlined && <IconCalendar size={17} aria-hidden="true" />}
+      Afegir al calendari amb recordatori
+    </button>
+  );
+}

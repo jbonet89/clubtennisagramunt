@@ -115,6 +115,32 @@
 .time-picker-trigger[data-selected=true]>svg,.time-picker-trigger[data-selected=true] small{color:#fff}
 .time-picker-trigger:not(:disabled):hover,.time-picker-blocks button:not(:disabled):hover{border-color:#001f9d}
 .time-picker-trigger:focus-visible,.time-picker-blocks button:focus-visible{outline:2px solid #001f9d;outline-offset:2px}
+.time-picker-region {
+  --time-picker-duration: 260ms;
+  --time-picker-delay: 0ms;
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows var(--time-picker-duration) cubic-bezier(.25,.8,.25,1) var(--time-picker-delay),
+    visibility 0s calc(var(--time-picker-duration) + var(--time-picker-delay));
+}
+.time-picker-region[data-open=false][data-selection-close=true] {
+  --time-picker-delay: 140ms;
+}
+.time-picker-region[data-open=true] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.time-picker-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .time-picker-region {
+    transition: none;
+  }
+}
 .time-picker-panel{margin-top:8px;padding:10px;border:1px solid #e4e2dd;border-radius:8px;background:#f5f3ed}
 .time-picker-panel p{margin:4px;font-size:12px;color:#444655}
 .time-picker-blocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}

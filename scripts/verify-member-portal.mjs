@@ -86,6 +86,7 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     await calendar.getByRole("button", {name: dateName(later), exact: true}).click();
     if (await calendar.isVisible()) throw Error("Calendar stays open after choosing a date");
     const trigger = page.locator(".time-picker-trigger");
+    const region = page.locator(".time-picker-region");
     const blocks = page.locator(".time-picker-blocks");
     await blocks.waitFor();
     if (await trigger.getAttribute("aria-expanded") !== "true") throw Error("Other dates must open availability");
@@ -117,8 +118,20 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
         throw Error(`Legend and time colors differ for ${state}`);
       }
     }
+    const openHeight = await region.evaluate(el => el.getBoundingClientRect().height);
     await slot("08:00").click();
-    if (await blocks.isVisible()) throw Error("Time grid must collapse after one click");
+    if (!await blocks.isVisible() || (await selectedBlocks()).join() !== "08:00,08:30") {
+      throw Error("Both selected blocks must stay visible at the start of collapse");
+    }
+    if (!await trigger.evaluate(el => document.activeElement === el) || await region.getAttribute("inert") === null) {
+      throw Error("Collapsing must return focus to the trigger and disable the grid");
+    }
+    await page.waitForFunction(height => {
+      const current = document.querySelector(".time-picker-region").getBoundingClientRect().height;
+      return current > 0 && current < height;
+    }, openHeight);
+    await blocks.waitFor({ state: "hidden" });
+    if (await region.evaluate(el => el.getBoundingClientRect().height) !== 0) throw Error("The closed grid must leave no gap");
     if (!(await trigger.textContent()).includes("08:00 – 09:00")) throw Error("Committed interval missing");
     if (await trigger.evaluate(el => getComputedStyle(el).backgroundColor) !== "rgb(0, 31, 157)") throw Error("Selected time must be blue");
     await trigger.click();
@@ -134,7 +147,8 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     if ((await selectedBlocks()).join() !== "08:30,09:00,09:30") throw Error("90 minutes must highlight all three half-hour blocks");
     await slot("08:30").focus();
     await page.keyboard.press("Escape");
-    if (await blocks.isVisible() || !(await trigger.textContent()).includes("08:30 – 10:00")) throw Error("Escape must collapse and preserve the time");
+    await blocks.waitFor({ state: "hidden" });
+    if (!(await trigger.textContent()).includes("08:30 – 10:00")) throw Error("Escape must collapse and preserve the time");
     const quick = page.locator(".court-options button[data-surface=hardcourt]");
     await quick.click();
     if (await quick.evaluate(el => getComputedStyle(el).backgroundColor) !== "rgb(0, 31, 157)") throw Error("Quick must select blue");
@@ -176,7 +190,31 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     if (await page.locator(".court-options button").first().getAttribute("aria-pressed") !== "true" || await dateTiles.first().getAttribute("aria-pressed") !== "true") throw Error("New booking must reset court and day");
     if (await page.locator(".participant-row").count() !== 1 || await page.getByLabel("Cerca un soci pel nom").inputValue() !== "") throw Error("New booking must clear participants");
     if (await trigger.getAttribute("aria-expanded") !== "false" || await trigger.getAttribute("data-selected") !== "false") throw Error("New booking must clear the time");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await quickDays.getByRole("button", { name: date, exact: true }).click();
+    await slot("08:00").click();
+    if (await blocks.isVisible() || await region.evaluate(el => el.getBoundingClientRect().height) !== 0) {
+      throw Error("Reduced motion must close the time picker immediately");
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(url+'?section=bookings');
+    const actions = page.getByTestId("booking-future").locator(".booking-card-actions");
+    const calendarAction = actions.getByRole("button", { name: "Afegir al calendari amb recordatori" });
+    await calendarAction.waitFor();
+    const styles = await actions.locator("a, button").evaluateAll(elements => elements.map(el => {
+      const style = getComputedStyle(el);
+      const { width, height } = el.getBoundingClientRect();
+      return { width, height, border: style.borderTopWidth, radius: style.borderTopLeftRadius };
+    }));
+    if (styles.length !== 3 || styles.some(style =>
+      style.width !== styles[0].width || style.height !== styles[0].height ||
+      style.height < 44 || style.border !== "1px" || style.radius !== styles[0].radius
+    )) throw Error("Reservation actions must share the same outlined button styling");
+    const calendarDownload = page.waitForEvent("download");
+    await calendarAction.click();
+    if ((await calendarDownload).suggestedFilename() !== "reserva-cta.ics") throw Error("Calendar reminder download failed");
+    await page.addStyleTag({content:"nextjs-portal{display:none!important}"});
+    await page.screenshot({path:`artifacts/portal/upcoming-bookings-${name}.png`,fullPage:true});
     await page.getByRole('button',{name:'Historial i cancel·lacions',exact:true}).click();
     await page.getByTestId('booking-historical').waitFor();
     await page.addStyleTag({content:"nextjs-portal{display:none!important}"}); await page.evaluate(()=>window.scrollTo(0,0)); await page.screenshot({path:`artifacts/portal/bookings-${name}.png`,fullPage:true});

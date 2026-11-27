@@ -270,15 +270,19 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: flex-start;
-  gap: 18px;
+  gap: 8px;
 }
-.booking-card-actions .text-link {
+.booking-card-actions > :is(a, button) {
   font-size: 12px;
+  min-height: 44px;
+  height: auto;
+  padding-block: 8px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.35;
 }
-.booking-card-actions button {
-  font-size: 12px;
-  height: 40px;
+.booking-card-actions svg {
+  flex: none;
 }
 .member-approval ul {
   list-style: none;
@@ -382,10 +386,6 @@
   }
   .booking-card-actions {
     margin-top: 20px;
-    gap: 16px;
-  }
-  .booking-card-actions .text-link {
-    font-size: 12px;
   }
 
   .member-approval li {
