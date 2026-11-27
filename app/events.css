@@ -1,0 +1,78 @@
+.home-story .home-events {
+  width: min(90%, 1296px);
+  margin-inline: auto;
+  padding: clamp(28px, 5vw, 60px) 0;
+  border-top: 1px solid var(--border);
+}
+
+.home-events h2 {
+  margin: 0 0 24px;
+  font-size: clamp(30px, 4.3vw, 56px);
+}
+
+.event-list, .events-admin-list { list-style: none; padding: 0; margin: 0; }
+.event-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.event-card {
+  display: grid;
+  grid-template-columns: minmax(118px, 0.65fr) minmax(0, 1fr);
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--primary-foreground);
+}
+.event-card:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
+.event-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.event-card-photo, .event-detail-photo { position: relative; min-height: 134px; }
+.event-card-photo img, .event-detail-photo img { object-fit: cover; }
+.event-card-copy { padding: clamp(14px, 2.4vw, 28px); min-width: 0; }
+.event-date { font-weight: 700; font-size: 0.875rem; color: var(--primary); margin: 0; }
+.event-card-copy h3 {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  overflow-wrap: anywhere; line-height: 1.25; font-size: clamp(19px, 2vw, 28px); margin: 8px 0;
+}
+.event-card-copy h3 svg { flex: none; align-self: start; }
+.event-card-copy p:last-child, .event-empty { line-height: 1.65; overflow-wrap: anywhere; }
+
+.event-detail { max-width: 990px; padding: clamp(24px, 5vw, 60px) clamp(20px, 5vw, 60px); }
+.event-detail header { margin: 38px 0 24px; }
+.event-detail h1 { overflow-wrap: anywhere; font-size: clamp(38px, 6vw, 72px); margin: 14px 0; }
+.event-subtitle { max-width: 60ch; font-size: 1.2rem; overflow-wrap: anywhere; }
+.event-detail-photo { aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; }
+.event-description { margin-block: 32px; max-width: 70ch; }
+.event-rich { line-height: 1.65; overflow-wrap: anywhere; }
+.event-rich :is(p, ul, ol, blockquote) + :is(p, ul, ol, blockquote, h2, h3) { margin-top: 0.75em; }
+.event-rich h2 { font-size: 1.7em; margin-bottom: 0.5em; }
+.event-rich h3 { font-size: 1.35em; font-weight: 700; margin-bottom: 0.5em; }
+.event-rich ul { list-style: disc; padding-inline-start: 1.5em; }
+.event-rich ol { list-style: decimal; padding-inline-start: 1.5em; }
+.event-rich a { color: var(--primary); text-decoration: underline; }
+.event-rich blockquote { border-inline-start: 2px solid var(--border); padding-inline-start: 1rem; }
+
+.events-admin > header, .events-admin-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.events-admin > header { margin-bottom: 18px; }
+.events-admin > header h2 { font-size: 1.3rem; }
+.events-admin-list li { border-bottom: 1px solid var(--border); padding: 14px 0; overflow-wrap: anywhere; }
+.events-admin-list button { flex-shrink: 0; }
+.event-admin-form { max-width: 760px; }
+.event-admin-form > h3 { font-size: 1.125rem; margin-bottom: 12px; }
+.event-admin-form > fieldset { display: grid; gap: 12px; min-width: 0; }
+.event-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.event-admin-photo { border-radius: var(--radius); object-fit: cover; }
+.event-editor { border: 1px solid var(--border); border-radius: var(--radius); background: white; }
+.event-editor-tools, .event-editor-link, .event-admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.event-editor-tools, .event-editor-link { padding: 6px; border-bottom: 1px solid var(--border); }
+.event-editor-tools button { min-width: 44px; justify-content: center; }
+.event-editor-tools button[aria-pressed="true"] { background: var(--muted); color: var(--primary); }
+.event-editor-link input { max-width: 330px; }
+.event-editor .tiptap { min-height: 150px; padding: 14px; }
+.event-editor .tiptap:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+@media (max-width: 700px) {
+  .event-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .event-card { grid-template-columns: 1fr; }
+  .event-card-photo { aspect-ratio: 16 / 9; min-height: 0; }
+  .event-date-fields { grid-template-columns: 1fr; }
+}

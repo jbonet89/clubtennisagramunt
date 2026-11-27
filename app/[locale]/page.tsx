@@ -8,6 +8,7 @@ import { routing } from "@/i18n/routing";
 import { SiteHeader } from "@/components/site-header";
 import { CourtPhoto } from "@/components/court-photo";
 import { Link } from "@/i18n/navigation";
+import { UpcomingEvents } from "@/components/upcoming-events";
 import { CourtSelector } from "@/components/court-selector";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -192,22 +193,7 @@ export default async function Home({ params }: Props) {
               ))}
             </ol>
           </section>
-          <aside className="archive-note section" aria-labelledby="archive-title">
-            <div>
-              <time dateTime="2018-04-01">{t("history.archiveLabel")}</time>
-              <h3 id="archive-title">{t("history.article")}</h3>
-              <p>{t("history.articleBody")}</p>
-            </div>
-            <a
-              className="text-link"
-              href="https://tennisagramunt.wordpress.com/2018/04/01/the-journey-begins/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t("history.read")}
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-          </aside>
+          <UpcomingEvents locale={locale} />
         </div>
         <section
           id="contact"

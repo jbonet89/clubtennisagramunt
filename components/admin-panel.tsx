@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
 import {
   IconUsers,
+  IconCalendarEvent,
   IconUserPlus,
   IconCash,
   IconHome,
@@ -18,11 +20,14 @@ import { adminSections, type AdminSection } from "@/lib/admin";
 import type { Locale } from "@/i18n/routing";
 import { membershipCopy } from "@/messages/membership";
 import { administrationCopy } from "@/messages/administration";
+import { eventCopy } from "@/messages/events";
 import { MemberDirectory } from "./member-directory";
 import type { DirectoryStats } from "@/lib/member-directory";
 import { MembershipAdmin } from "./membership-admin";
 import type { MembershipData } from "./membership-data";
 import "@/app/admin.css";
+
+const EventsAdmin = dynamic(() => import("./events-admin").then((module) => module.EventsAdmin));
 
 type Row = Record<string, string>;
 type Data = {
@@ -83,6 +88,7 @@ export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
     quotes: t.dues,
     permisos: t.permissions,
     convidats: t.guests,
+    esdeveniments: eventCopy[locale].admin,
   };
   const icons = {
     resum: IconHome,
@@ -92,6 +98,7 @@ export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
     quotes: IconCash,
     permisos: IconShield,
     convidats: IconUserPlus,
+    esdeveniments: IconCalendarEvent,
   };
   async function refresh() {
     const r = await fetch("/api/admin", { cache: "no-store" });
@@ -364,6 +371,8 @@ export function AdminPanel({ locale = "ca" }: { locale?: Locale }) {
               }))}
               onChanged={refresh}
             />
+          ) : section === "esdeveniments" ? (
+            <EventsAdmin locale={locale} />
           ) : section === "convidats" ? (
             <section className="admin-register-section">
               <header>

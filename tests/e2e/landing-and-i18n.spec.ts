@@ -84,7 +84,7 @@ test("el selector canvia Quick i terra batuda amb teclat", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("navegació, consulta per correu i contingut d'arxiu", async ({
+test("navegació, consulta per correu i esdeveniments", async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];
@@ -117,7 +117,8 @@ test("navegació, consulta per correu i contingut d'arxiu", async ({
   await expect(
     page.getByRole("link", { name: "Vull fer-me soci", exact: true }),
   ).toHaveAttribute("href", /\/ca\/acces\?mode=signup$/);
-  await expect(page.locator(".archive-note")).toContainText("2018");
+  await expect(page.getByRole("heading", { name: "Propers esdeveniments" })).toBeVisible();
+  await expect(page.locator(".archive-note")).toHaveCount(0);
   await expect(page.locator('meta[name="viewport"]')).not.toHaveAttribute(
     "content",
     /user-scalable=no|maximum-scale=1/,

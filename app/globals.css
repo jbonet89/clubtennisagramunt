@@ -3,6 +3,7 @@
 @import "./membership.css";
 @import "./portal.css";
 @import "./enrolment.css";
+@import "./events.css";
 
 :root {
   --background: #f8f9fb;
@@ -555,30 +556,6 @@ h2 {
   color: #526079;
   max-width: 350px;
 }
-.archive-note {
-  border-top: 1px solid var(--border);
-  padding-top: 38px;
-  padding-bottom: 45px;
-  display: grid;
-  grid-template-columns: 0.7fr 1.4fr 0.8fr;
-  gap: 36px;
-  align-items: start;
-}
-.archive-note h3 {
-  font-size: 22px;
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.03em;
-  margin: 0 0 12px;
-}
-.archive-note > div p {
-  font-size: 13px;
-  color: #526079;
-  line-height: 1.8;
-}
-.archive-note .text-link {
-  font-size: 12px;
-}
 .contact-section {
   background: #16449a;
   color: white;
@@ -771,16 +748,6 @@ h2 {
   .archive-photo {
     min-height: 290px;
   }
-  .archive-note {
-    grid-template-columns: 1fr 2fr;
-    gap: 24px;
-    padding-top: 32px;
-    padding-bottom: 32px;
-  }
-  .archive-note .text-link {
-    grid-column: 2;
-    justify-self: start;
-  }
   .contact-section {
     gap: 55px;
   }
@@ -959,17 +926,6 @@ h2 {
   .timeline-year {
     font-size: 40px;
   }
-  .archive-note {
-    display: block;
-    padding-top: 28px;
-    padding-bottom: 34px;
-  }
-  .archive-note > div {
-    margin: 18px 0 12px;
-  }
-  .archive-note h3 {
-    font-size: 24px;
-  }
   .contact-section {
     display: block;
   }
@@ -1116,18 +1072,9 @@ html:has(.home-hero) {
   min-height: clamp(260px, 34vw, 520px);
 }
 
-.home-story .archive-note {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
 
-.home-story .archive-note .text-link {
-  grid-column: auto;
-}
 
 @media (max-width: 800px) {
-  .home-story .archive-note {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .hero.home-hero {
     min-height: clamp(520px, 76svh, 720px);
@@ -1179,9 +1126,4 @@ html:has(.home-hero) {
     column-gap: clamp(48px, 8vw, 120px);
   }
 
-  .home-story .archive-note {
-    max-width: var(--home-content-width);
-    width: 90%;
-    padding-inline: 0;
-  }
 }
