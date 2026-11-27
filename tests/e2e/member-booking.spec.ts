@@ -66,17 +66,21 @@ test("soci: reserva real, persistència, text WhatsApp, cancel·lació i sortida
     .plus({ days: info.project.name === "desktop" ? 1 : 2 })
     .toISODate()!;
   await page.locator('.court-options button').filter({hasText:courts!.name}).click();
-  await page.getByLabel("Data de joc", { exact: true }).fill(day);
   await page.getByRole("combobox", { name: "Durada", exact: true }).selectOption("90");
-  const time = page.locator('.time-picker-trigger');
-  await expect(time).toBeEnabled();
-  await time.click();
-  const first = page.locator('.time-picker-blocks button:not(:disabled)').first();
+  const date = DateTime.fromISO(day, { locale: "ca" }).toLocaleString({
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  await page.getByRole("button", { name: date, exact: true }).click();
+  const time = page.locator(".time-picker-trigger");
+  await expect(time).toHaveAttribute("aria-expanded", "true");
+  const first = page.locator(".time-picker-blocks button").first();
   await expect(first).toBeVisible();
-  const start = await first.getAttribute('data-start');
+  const start = await first.getAttribute("data-start");
   await first.click();
-  await expect(page.locator('.time-picker-blocks button[aria-pressed=true]')).toHaveCount(3);
-  await page.getByRole('button',{name:'Confirmar hora',exact:true}).click();
+  await expect(time).toHaveAttribute("aria-expanded", "false");
+  await expect(time).toHaveAttribute("data-selected", "true");
   const guest = `CTA ${info.project.name} & Gener ${Date.now()}`;
   const players = `${user.name} · ${guest}`;
   await page.locator(".participant-row select").selectOption("guest");

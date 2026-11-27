@@ -1,6 +1,6 @@
 "use client";
 
-import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconArrowUpRight, IconSettings } from "@tabler/icons-react";
+import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconChevronDown, IconArrowUpRight, IconSettings } from "@tabler/icons-react";
 import { BookingTimePicker } from "./booking-time-picker";
 import { MemberBookingAside, CourtCare } from "./member-booking-aside";
 import { activityCopy } from "@/messages/activity";
@@ -76,6 +76,7 @@ export function BookingDashboard({
   );
   const [duration, setDuration] = useState(60);
   const [startTime, setStartTime] = useState("");
+  const [timesOpen, setTimesOpen] = useState(false);
   const t = participantCopy[locale];
   const portal = portalCopy[locale];
   const [mode, setMode] = useState<"singles" | "doubles">("singles");
@@ -107,21 +108,50 @@ export function BookingDashboard({
         if (!response.ok) throw new Error("Availability unavailable");
         return response.json();
       })
-      .then((data) => setOccupied(data.occupied))
+      .then((data) => {
+        if (!controller.signal.aborted) setOccupied(data.occupied);
+      })
       .catch((reason) => {
-        if (reason.name !== "AbortError") setAvailabilityError(true);
+        if (!controller.signal.aborted && reason.name !== "AbortError") setAvailabilityError(true);
       });
     return () => controller.abort();
   }, [day, refresh, active]);
 
-  const slots = occupied
+  function selectCourt(nextCourt: string) {
+    if (nextCourt === courtId) return;
+    setCourtId(nextCourt);
+    setStartTime("");
+    setTimesOpen(true);
+  }
+
+  function selectDay(nextDay: string) {
+    if (nextDay !== day) {
+      setDay(nextDay);
+      setStartTime("");
+      setOccupied(null);
+      setAvailabilityError(false);
+    }
+    setTimesOpen(true);
+  }
+
+  const slots = occupied && courtId
     ? getAvailableSlots(day, duration, settings, occupied, courtId)
     : [];
   const validSlot = slots.some((slot) => slot.value === startTime);
-  const maxDay = DateTime.now()
-    .setZone(CLUB_ZONE)
-    .plus({ days: settings.booking_horizon_days })
-    .toISODate()!;
+  const today = DateTime.fromISO(clubToday(), { zone: CLUB_ZONE, locale });
+  const bookingDays = Array.from(
+    { length: settings.booking_horizon_days + 1 },
+    (_, index) => today.plus({ days: index }),
+  );
+  const quickDays = bookingDays.slice(0, 5);
+  const otherDays = bookingDays.slice(5);
+  const selectedOtherDay = otherDays.find((date) => date.toISODate() === day);
+  const shortDate = (date: DateTime) => {
+    const month = date.toLocaleString({ month: "short" });
+    return `${date.day} ${month.charAt(0).toLocaleUpperCase(locale)}${month.slice(1)}`;
+  };
+  const fullDate = (date: DateTime) =>
+    date.toLocaleString({ weekday: "long", day: "numeric", month: "long" });
   const now = DateTime.now().toMillis();
   const shown = bookings.filter(b => (!historyFormat || b.match_format===historyFormat) && `${b.court_name} ${b.players}`.toLocaleLowerCase(locale).includes(historySearch.toLocaleLowerCase(locale))).filter((booking) =>
     tab === "upcoming"
@@ -401,12 +431,81 @@ export function BookingDashboard({
             </div>
             <form onSubmit={book} className="booking-form">
               <fieldset disabled={!ready || Boolean(busy)}>
-                <div className="booking-step"><h3>{portal.court}</h3><div className="court-options" role="group" aria-label={copy.court}>{courts.map((court,i)=><button key={court.id} type="button" data-surface={court.surface} disabled={court.status!=="active"} aria-pressed={courtId===court.id} onClick={()=>{setCourtId(court.id);setStartTime("");}}><span>{court.name}</span><strong>{court.surface==="clay"?"Terra batida":"Quick"}</strong><span className="court-lines" aria-hidden="true"/><small>{String(i+1).padStart(2,"0")}</small></button>)}</div></div>
+                <div className="booking-step"><h3>{portal.court}</h3><div className="court-options" role="group" aria-label={copy.court}>{courts.map((court,i)=><button key={court.id} type="button" data-surface={court.surface} disabled={court.status!=="active"} aria-pressed={courtId===court.id} onClick={() => selectCourt(court.id)}><span>{court.name}</span><strong>{court.surface==="clay"?"Terra batida":"Quick"}</strong><span className="court-lines" aria-hidden="true"/><small>{String(i+1).padStart(2,"0")}</small></button>)}</div></div>
                 <div className="booking-date-duration">
-                  <div className="booking-step"><label htmlFor="booking-date">{portal.date}</label><div className="quick-days" role="group" aria-label={`${copy.date} · 5`}>{Array.from({length:Math.min(5,settings.booking_horizon_days+1)},(_,i)=>DateTime.fromISO(clubToday(),{zone:CLUB_ZONE}).plus({days:i})).map(d=><button type="button" key={d.toISODate()} aria-pressed={day===d.toISODate()} onClick={()=>setDay(d.toISODate()!)}><span>{d.setLocale(locale).toFormat("ccc")}</span><strong>{d.day}</strong></button>)}</div><input id="booking-date" type="date" required value={day} min={clubToday()} max={maxDay} onChange={e=>{if(e.target.value)setDay(e.target.value);}}/></div>
-                  <label className="booking-step">{portal.duration}<select aria-label={copy.duration} value={duration} onChange={e=>{setDuration(Number(e.target.value));setStartTime("");}}><option value={60}>60 min</option><option value={90}>90 min</option></select><small>{duration / 30} × 30 min</small></label>
+                  <div className="booking-step">
+                    <h3 id="booking-date-heading">{portal.date}</h3>
+                    <div className="quick-days" role="group" aria-labelledby="booking-date-heading">
+                      {quickDays.map((date) => {
+                        const value = date.toISODate()!;
+                        return (
+                          <button
+                            type="button"
+                            key={value}
+                            aria-label={fullDate(date)}
+                            aria-pressed={day === value}
+                            onClick={() => selectDay(value)}
+                          >
+                            <span>{date.toFormat("ccc")}</span>
+                            <strong>{shortDate(date)}</strong>
+                          </button>
+                        );
+                      })}
+                      {otherDays.length > 0 && (
+                        <div className="more-booking-days" data-selected={Boolean(selectedOtherDay)}>
+                          <span aria-hidden="true">
+                            {selectedOtherDay ? (
+                              <>
+                                <span>{selectedOtherDay.toFormat("ccc")}</span>
+                                <strong>{shortDate(selectedOtherDay)}</strong>
+                              </>
+                            ) : portal.otherDates}
+                            <IconChevronDown size={14} />
+                          </span>
+                          <select
+                            aria-label={portal.otherDates}
+                            value={selectedOtherDay ? day : ""}
+                            onChange={(event) => selectDay(event.target.value)}
+                          >
+                            <option value="" disabled>{portal.otherDates}</option>
+                            {otherDays.map((date) => (
+                              <option key={date.toISODate()} value={date.toISODate()!}>{fullDate(date)}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <label className="booking-step">
+                    {portal.duration}
+                    <select
+                      aria-label={copy.duration}
+                      value={duration}
+                      onChange={(event) => {
+                        setDuration(Number(event.target.value));
+                        setStartTime("");
+                        setTimesOpen(true);
+                      }}
+                    >
+                      <option value={60}>60 min</option>
+                      <option value={90}>90 min</option>
+                    </select>
+                    <small>{duration / 30} × 30 min</small>
+                  </label>
                 </div>
-                <div className="booking-step time-step"><h3>{portal.time}</h3><BookingTimePicker day={day} duration={duration} settings={settings} occupied={occupied} courtId={courtId} value={startTime} onChange={setStartTime} locale={locale} disabled={availabilityError}/></div>
+                <div className="booking-step time-step">
+                  <h3>{portal.time}</h3>
+                  <BookingTimePicker
+                    duration={duration}
+                    slots={occupied === null ? null : slots}
+                    value={validSlot ? startTime : ""}
+                    onChange={setStartTime}
+                    open={timesOpen}
+                    onOpenChange={setTimesOpen}
+                    locale={locale}
+                    disabled={availabilityError}
+                  />
+                </div>
                 <BookingParticipants locale={locale} mode={mode} setMode={setMode} participants={participants} onChange={setParticipants} name={profile.full_name} userId={profile.id}/>
                 <div className="booking-summary"><div><strong>{courts.find(c=>c.id===courtId)?.name} · {duration} min · {t[mode]}</strong><p>{startTime ? slots.find(s=>s.value===startTime)?.label.split(" (")[0] : copy.chooseTime}</p></div><span>{copy.free}</span></div>
                 {availabilityError ? (
