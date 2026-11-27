@@ -88,3 +88,46 @@ export async function PATCH(
     return memberFailure(error);
   }
 }
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  if (!sameOrigin(request)) return json({ error: "forbidden" }, 403);
+  try {
+    const { supabase } = await memberAdmin();
+    const id = memberId((await params).id);
+    if ((await adminBody(request)).confirm !== id)
+      throw new MemberAdminError("invalidData");
+
+    const plan = () => supabase.rpc("admin_delete_club_member", {
+      p_id: id,
+      p_finish: false,
+    });
+    let batch = await plan();
+    while (!batch.error && batch.data.length) {
+      for (const bucket of ["club-documents", "membership-documents"]) {
+        const paths = batch.data
+          .filter((file: { bucket: string; path: string }) => file.bucket === bucket)
+          .map((file: { path: string }) => file.path);
+        if (paths.length) {
+          const removed = await supabase.storage.from(bucket).remove(paths);
+          if (removed.error) throw new MemberAdminError("deleteIncomplete", 503);
+        }
+      }
+      const next = await plan();
+      if (!next.error && JSON.stringify(next.data) === JSON.stringify(batch.data))
+        throw new MemberAdminError("deleteIncomplete", 503);
+      batch = next;
+    }
+    if (batch.error) throw batch.error;
+    const { error } = await supabase.rpc("admin_delete_club_member", {
+      p_id: id,
+      p_finish: true,
+    });
+    if (error) throw error;
+    return json({ ok: true });
+  } catch (error) {
+    return memberFailure(error);
+  }
+}

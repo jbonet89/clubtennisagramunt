@@ -198,6 +198,7 @@ export function MemberDirectory({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [revision, setRevision] = useState(0),
     [newMode, setNewMode] = useState<"invitation" | "historical">("invitation");
   const [imported, setImported] = useState<{
@@ -206,6 +207,8 @@ export function MemberDirectory({
     } | null>(null),
     [dueEditor, setDueEditor] = useState<MemberDue | null | undefined>();
   const heading = useRef<HTMLHeadingElement>(null);
+  const deleteHeading = useRef<HTMLHeadingElement>(null);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
   const params = new URLSearchParams({
     q,
     status,
@@ -238,6 +241,9 @@ export function MemberDirectory({
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
   }, [view, selected]);
+  useEffect(() => {
+    if (confirmDelete) deleteHeading.current?.focus({ preventScroll: true });
+  }, [confirmDelete]);
   useEffect(() => {
     if (view !== "list") return;
     const controller = new AbortController();
@@ -284,6 +290,7 @@ export function MemberDirectory({
     setError("");
     setNotice("");
     setDueEditor(undefined);
+    setConfirmDelete(false);
   }
   async function changed() {
     setRevision((n) => n + 1);
@@ -1083,6 +1090,62 @@ export function MemberDirectory({
                     {detail.member.document_count} · {m.documents}
                   </span>
                 </section>
+                {detail.member.web_role !== "admin" && (
+                  <section className="member-delete">
+                    {confirmDelete ? (
+                      <>
+                        <h3 ref={deleteHeading} tabIndex={-1}>
+                          {m.deleteTitle}
+                        </h3>
+                        <p><strong>{detail.member.full_name}</strong></p>
+                        <p>{m.deleteConsequences}</p>
+                        <p>{m.deleteRetention}</p>
+                        <div className="member-delete-actions">
+                          <button
+                            type="button"
+                            className="member-back"
+                            disabled={busy}
+                            onClick={() => {
+                              setConfirmDelete(false);
+                              requestAnimationFrame(() => deleteTrigger.current?.focus());
+                            }}
+                          >
+                            {m.deleteCancel}
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-primary member-delete-confirm"
+                            disabled={busy}
+                            onClick={() =>
+                              action(async () => {
+                                const id = detail.member.id;
+                                await post(`/api/admin/members/${id}`, { confirm: id }, "DELETE");
+                                navigate("list");
+                                setSelected("");
+                                setDetail(undefined);
+                                setPage(1);
+                                setNotice(m.deleted);
+                                await changed();
+                              })
+                            }
+                          >
+                            {busy ? m.loading : m.deleteConfirm}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        ref={deleteTrigger}
+                        className="member-back member-delete-link"
+                        disabled={busy}
+                        onClick={() => setConfirmDelete(true)}
+                      >
+                        {m.deleteTitle}
+                      </button>
+                    )}
+                  </section>
+                )}
               </aside>
             </div>
           )}

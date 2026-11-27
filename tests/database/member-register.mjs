@@ -5,7 +5,7 @@ const ids = { admin:"10000000-0000-4000-8000-000000000001", member:"10000000-000
 await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema private;create schema storage;
 create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
-create table public.profiles(id uuid primary key references auth.users(id),full_name text,email text,phone text,role text default 'guest',member_active boolean default false);
+create table public.profiles(id uuid primary key references auth.users(id) on delete cascade,full_name text,email text,phone text,role text default 'guest',member_active boolean default false);
 create function private.is_admin() returns boolean language sql security definer set search_path='' as $$select exists(select 1 from public.profiles where id=auth.uid() and role='admin' and member_active)$$;
 create table public.admin_sections(id text primary key,enabled boolean default true);insert into public.admin_sections(id) values('socis'),('quotes'),('families');
 create function private.admin_section_enabled(s text) returns boolean language sql security invoker set search_path='' as $$select private.is_admin() and exists(select 1 from public.admin_sections where id=s and enabled)$$;
@@ -13,7 +13,7 @@ grant usage on schema public,auth,private,storage to authenticated;grant select 
 create table public.club_families(id uuid primary key default gen_random_uuid(),name text);
 create table public.club_members(id uuid primary key default gen_random_uuid(),full_name text not null,email text not null default '',phone text not null default '',status text default 'pending' check(status in('active','pending','inactive')),family_id uuid references public.club_families(id),created_at timestamptz default now());
 create table public.club_dues(id uuid primary key default gen_random_uuid(),member_id uuid references public.club_members(id),description text,amount numeric(10,2),due_date date,status text,created_at timestamptz default now());
-create table public.membership_applications(id uuid primary key default gen_random_uuid(),user_id uuid unique references public.profiles(id),category text,phone text,payment_method text,fee_cents integer,season text,document_path text,receipt_path text,status text,submitted_at timestamptz default now());
+create table public.membership_applications(id uuid primary key default gen_random_uuid(),user_id uuid unique references public.profiles(id) on delete cascade,category text,phone text,payment_method text,fee_cents integer,season text,document_path text,receipt_path text,status text,submitted_at timestamptz default now());
 create table storage.buckets(id text primary key,allowed_mime_types text[]);insert into storage.buckets values('club-documents',array['application/pdf']);
 create table storage.objects(bucket_id text,name text,created_at timestamptz default now());alter table storage.objects enable row level security;
 alter table public.club_members enable row level security;alter table public.club_dues enable row level security;alter table public.profiles enable row level security;alter table public.membership_applications enable row level security;
@@ -69,5 +69,77 @@ await db.exec(`create function private.test_auth_profile() returns trigger langu
 create trigger test_auth_profile after insert on auth.users for each row execute function private.test_auth_profile();
 insert into auth.users values('00000000-0000-4000-8000-000000000099','newauth@example.test',now());`);
 assert((await query("select count(*)::int n from club_members where email='newauth@example.test'"))[0].n===1,'Nested auth profile trigger skipped census creation');
+
+await db.exec(`
+  create table public.bookings (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid references public.profiles(id) on delete cascade,
+    participants jsonb not null default '[]', players text,
+    guest_name text, guest_email text, guest_phone text
+  );
+  create table public.member_results (
+    booking_id uuid references public.bookings(id),
+    user_id uuid references public.profiles(id)
+  );
+  create table public.matches (
+    player1_id uuid references public.profiles(id), player2_id uuid references public.profiles(id),
+    player3_id uuid references public.profiles(id), player4_id uuid references public.profiles(id)
+  );
+  create policy test_membership_files_read on storage.objects for select to authenticated
+    using (bucket_id='membership-documents' and private.is_admin());
+  insert into public.bookings(user_id,participants,players,guest_name,guest_email) values
+    ('${ids.member}','[]','Member',null,null),
+    ('${ids.other}','[{"kind":"member","member_id":"${ids.other}","name":"Other"},{"kind":"member","member_id":"${ids.member}","name":"Member"}]',
+    'Other · Member','Member','member@example.test');
+  insert into public.member_results select id,user_id from public.bookings;
+  insert into public.matches(player1_id,player2_id) values('${ids.member}','${ids.other}');
+  insert into public.club_member_documents(member_id,filename,storage_path) values
+    ('${linked.id}','Member receipt','members/${linked.id}/receipt.pdf');
+  insert into storage.objects(bucket_id,name) values
+    ('club-documents','members/${linked.id}/receipt.pdf'),
+    ('club-documents','mandats/${linked.id}_historic.pdf'),
+    ('membership-documents','test/form.pdf'),
+    ('membership-documents','${ids.member}/unused.pdf'),
+    ('membership-documents','${ids.other}/keep.pdf');
+`);
+const erasureFile = readdirSync('supabase/migrations').find(f => f.endsWith('_admin_delete_member.sql'));
+await db.exec(readFileSync('supabase/migrations/' + erasureFile, 'utf8'));
+const erase = (id, finish) => query('select * from public.admin_delete_club_member($1,$2)', [id, finish]);
+const protectedAdmin = (await query('select id from club_members where profile_id=$1', [ids.admin]))[0].id;
+await db.exec(`set role authenticated; set test.uid='${ids.other}';`);
+await rejects(() => erase(linked.id, false), 'ordinary user deletion');
+await db.exec(`set test.uid='${ids.admin}';`);
+await rejects(() => erase(protectedAdmin, false), 'administrator account deletion');
+await rejects(() => erase(linked.id, true), 'unprepared deletion');
+assert((await erase(linked.id, false)).length === 4, 'Deletion plan missed linked, historical or unsubmitted files');
+assert((await erase(linked.id, false)).length === 4, 'Deletion plan cannot be retried');
+await rejects(() => erase(linked.id, true), 'deletion before Storage cleanup');
+await rejects(() => query(
+  "insert into storage.objects(bucket_id,name) values ('club-documents',$1)",
+  [`members/${linked.id}/00000000-0000-4000-8000-000000000077.pdf`],
+), 'upload during deletion');
+// Emulate the Storage API selecting and deleting the authorized object metadata.
+await db.exec("delete from storage.objects where bucket_id='membership-documents'");
+await db.exec("delete from storage.objects where bucket_id='club-documents'");
+assert((await erase(linked.id, false)).length === 0, 'Storage deletion policy did not allow cleanup');
+await erase(linked.id, true);
+await erase(linked.id, true);
+await db.exec('reset role');
+assert((await query('select id from auth.users where id=$1', [ids.member])).length === 0, 'Login survived deletion');
+assert((await query('select id from club_members where id=$1', [linked.id])).length === 0, 'Census record survived deletion');
+assert((await query('select id from club_dues where member_id=$1', [linked.id])).length === 0, 'Fees survived deletion');
+assert((await query('select id from membership_applications where user_id=$1', [ids.member])).length === 0, 'Application survived deletion');
+assert((await query('select name from storage.objects'))[0].name === `${ids.other}/keep.pdf`, 'Unrelated files were removed');
+const remainingBookings = await query('select user_id,players,participants,guest_email from bookings');
+assert(remainingBookings.length === 1 && remainingBookings[0].user_id === ids.other &&
+  remainingBookings[0].players === 'Other' && remainingBookings[0].participants.length === 1 &&
+  remainingBookings[0].guest_email === null, 'Shared booking not preserved and scrubbed');
+assert((await query('select user_id from member_results'))[0].user_id === ids.other, 'Unrelated match result removed');
+assert((await query('select player1_id,player2_id from matches'))[0].player1_id === null, 'Deleted profile still appears in matches');
+const offline = (await query("select id from club_members where legacy_reference='OLD-99'"))[0].id;
+assert((await erase(offline, false)).length === 0, 'Offline record unexpectedly linked to an account');
+await erase(offline, true);
+assert((await query('select id from club_members where id=$1', [offline])).length === 0, 'Offline record survived deletion');
+
 await db.close();
-console.log('Member register OK: backfill 3 accounts, SEPA pending, document count, verified claim, no duplicate/escalation, status sync, RLS, idempotent CSV, field preservation and invite throttling. No live users or emails created.');
+console.log('Member register OK, including permanent deletion, role protection, Storage permissions and retry. No live users or emails created.');

@@ -34,6 +34,10 @@ export function memberFailure(error: unknown) {
     return json({ error: error.code }, error.status);
   const e = error as { code?: string; message?: string };
   if (e?.code === "23505") return json({ error: "duplicateMember" }, 409);
+  if (e?.message === "ADMIN_ACCOUNT_PROTECTED")
+    return json({ error: "adminAccountProtected" }, 403);
+  if (e?.message === "MEMBER_DELETE_FILES_PENDING")
+    return json({ error: "deleteIncomplete" }, 409);
   if (e?.code === "42501") return json({ error: "forbidden" }, 403);
   if (e?.message === "INVITATION_RATE_LIMIT")
     return json({ error: "inviteRate" }, 429);

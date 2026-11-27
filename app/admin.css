@@ -928,6 +928,32 @@
   margin-top: 12px;
   white-space: normal;
 }
+.member-delete {
+  border-top: 1px solid #e7e5dd;
+  padding-top: 16px;
+}
+.member-delete p {
+  margin: 8px 0 0;
+}
+.member-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.member-delete-actions button {
+  margin-top: 0;
+}
+.internal-administration .member-delete-link {
+  color: #ba1a1a;
+}
+.internal-administration .admin-primary.member-delete-confirm {
+  background: #ba1a1a;
+  color: #fff;
+}
+.internal-administration .admin-primary.member-delete-confirm:hover:enabled {
+  background: #93000a;
+}
 .member-outstanding {
   font-size: 28px;
   color: #001f9d;
