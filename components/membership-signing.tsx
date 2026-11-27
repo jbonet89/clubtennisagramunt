@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/routing";
 const copy = {
   ca: {
     online: "Emplena i signa en línia", manual: "Prefereixo adjuntar un arxiu", download: "Descarrega el PDF editable",
+    downloadHelp: "Per signar el PDF, fes servir l’eina de dibuix del lector o tria «Emplena i signa en línia».",
     member: "Dades del soci", bank: "Dades del titular del compte", guardian: "Dades del pare, mare o tutor",
     memberInk: "Signatura del soci", guardianInk: "Signatura del pare, mare o tutor",
     help: "Dibuixa la signatura amb el dit o el ratolí.", clear: "Esborra la signatura",
@@ -16,6 +17,7 @@ const copy = {
   },
   es: {
     online: "Rellena y firma en línea", manual: "Prefiero adjuntar un archivo", download: "Descarga el PDF editable",
+    downloadHelp: "Para firmar el PDF, usa la herramienta de dibujo del lector o elige «Rellena y firma en línea».",
     member: "Datos del socio", bank: "Datos del titular de la cuenta", guardian: "Datos del padre, madre o tutor",
     memberInk: "Firma del socio", guardianInk: "Firma del padre, madre o tutor",
     help: "Dibuja la firma con el dedo o el ratón.", clear: "Borra la firma",
@@ -25,6 +27,7 @@ const copy = {
   },
   en: {
     online: "Fill in and sign online", manual: "I prefer to attach a file", download: "Download the fillable PDF",
+    downloadHelp: "To sign the PDF, use your reader’s drawing tool or choose “Fill in and sign online”.",
     member: "Member details", bank: "Bank account holder", guardian: "Parent or guardian details",
     memberInk: "Member signature", guardianInk: "Parent or guardian signature",
     help: "Draw your signature with your finger or mouse.", clear: "Clear signature",

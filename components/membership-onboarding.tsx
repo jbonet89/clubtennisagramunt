@@ -514,7 +514,7 @@ export function MembershipOnboarding({
                       <>
                         <a className="enrolment-download" href={membershipPdfPath} target="_blank" rel="noopener noreferrer">
                           <Download size={19} aria-hidden="true" />
-                          <span><strong>{signing.download}</strong><small>{copy.formHelp}</small></span>
+                          <span><strong>{signing.download}</strong><small>{signing.downloadHelp}</small></span>
                           <IconArrowUpRight size={16} aria-hidden="true" />
                         </a>
                         <label className="enrolment-upload">

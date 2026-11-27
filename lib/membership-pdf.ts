@@ -45,7 +45,7 @@ export async function signedMembershipPdf(
   for (const [name, value] of Object.entries(signatures)) {
     if (!value) continue;
     const ink = await pdf.embedPng(value);
-    page.drawImage(ink, { x: name === "member" ? 85 : 377, y: 43, width: 145, height: 42 });
+    page.drawImage(ink, { x: name === "member" ? 88 : 380, y: 35, width: 146, height: 42 });
   }
   const bytes = await pdf.save();
   return new File([new Uint8Array(bytes)], "formulari-soci-signat.pdf", { type: "application/pdf" });
