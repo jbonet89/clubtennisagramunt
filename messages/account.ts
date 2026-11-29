@@ -1,0 +1,58 @@
+import type { Locale } from "@/i18n/routing";
+
+export const accountTabs = ["profile", "password", "notifications"] as const;
+export type AccountTab = (typeof accountTabs)[number];
+
+export const accountCopy = {
+  ca: {
+    profile: "Perfil",
+    password: "Canvia la contrasenya",
+    notifications: "Notificacions",
+    back: "Torna al meu compte",
+    phone: "Telèfon",
+    saveProfile: "Desar perfil",
+    profileSaved: "Dades desades.",
+    reminder: "Recordatori de reserva",
+    off: "Desactivat",
+    before: (minutes: number) => `${minutes} minuts abans`,
+    allowNotifications: "Permetre avisos en aquest dispositiu",
+    notificationsGranted: "Els avisos estan activats en aquest navegador.",
+    notificationsDenied: "Revisa els permisos de notificació del navegador.",
+    notificationsUnavailable: "Aquest navegador no admet avisos. Pots afegir la reserva al calendari.",
+    reminderHelp: "Els avisos només arriben amb el portal obert. Per rebre'n amb el portal tancat, afegeix la reserva al calendari des de «Les meves reserves».",
+  },
+  es: {
+    profile: "Perfil",
+    password: "Cambia la contraseña",
+    notifications: "Notificaciones",
+    back: "Volver a mi cuenta",
+    phone: "Teléfono",
+    saveProfile: "Guardar perfil",
+    profileSaved: "Datos guardados.",
+    reminder: "Recordatorio de reserva",
+    off: "Desactivado",
+    before: (minutes: number) => `${minutes} minutos antes`,
+    allowNotifications: "Permitir avisos en este dispositivo",
+    notificationsGranted: "Los avisos están activados en este navegador.",
+    notificationsDenied: "Revisa los permisos de notificación del navegador.",
+    notificationsUnavailable: "Este navegador no admite avisos. Puedes añadir la reserva al calendario.",
+    reminderHelp: "Los avisos solo llegan con el portal abierto. Para recibirlos con el portal cerrado, añade la reserva al calendario desde «Mis reservas».",
+  },
+  en: {
+    profile: "Profile",
+    password: "Change password",
+    notifications: "Notifications",
+    back: "Back to My account",
+    phone: "Phone",
+    saveProfile: "Save profile",
+    profileSaved: "Profile saved.",
+    reminder: "Booking reminder",
+    off: "Off",
+    before: (minutes: number) => `${minutes} minutes before`,
+    allowNotifications: "Allow notifications on this device",
+    notificationsGranted: "Notifications are enabled in this browser.",
+    notificationsDenied: "Check your browser’s notification permissions.",
+    notificationsUnavailable: "This browser does not support notifications. You can add your booking to your calendar.",
+    reminderHelp: "Browser notifications appear while the portal is open. For reminders when it’s closed, add the booking to your calendar from My bookings.",
+  },
+} satisfies Record<Locale, Record<AccountTab, string> & Record<string, string | ((value: number) => string)>>;

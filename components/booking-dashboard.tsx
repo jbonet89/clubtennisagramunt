@@ -1,6 +1,8 @@
 "use client";
 
 import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconArrowUpRight, IconSettings, IconX } from "@tabler/icons-react";
+import { MemberAccount } from "./member-account";
+import type { AccountTab } from "@/messages/account";
 import { BookingCalendar } from "./booking-calendar";
 import { MemberPush } from "./member-push";
 import { removePushOnLogout } from "@/lib/web-push-browser";
@@ -33,7 +35,6 @@ import {
 } from "@/lib/bookings";
 import {
   MemberActivity,
-  MemberProfile,
   BookingReminders,
   CalendarReminder,
 } from "./member-activity";
@@ -50,6 +51,7 @@ import type { MembershipData } from "./membership-data";
 
 export function BookingDashboard({
   section,
+  accountTab,
   administration,
   locale,
   copy,
@@ -61,7 +63,8 @@ export function BookingDashboard({
   initialMembers,
   membership,
 }: {
-  section: "reserve" | "bookings" | "members" | "account" | "matches" | "more" | "administration";
+  section: "reserve" | "bookings" | "members" | "account" | "matches" | "administration";
+  accountTab?: AccountTab;
   administration?: { tab: AdminTab; returnSection: MemberReturnSection };
   locale: Locale;
   copy: MemberCopy;
@@ -343,11 +346,6 @@ export function BookingDashboard({
         locale === "es" ? "Partidos" : locale === "en" ? "Matches" : "Partits",
       icon: RacketIcon,
     },
-    {
-      id: "more",
-      label: locale === "es" ? "Más" : locale === "en" ? "More" : "Més",
-      icon: Plus,
-    },
     { id: "account", label: copy.accountNav, icon: UserRound },
     ...(profile.role === "admin" && active ? [{id:"administration",label:administrationCopy[locale].navigation,icon:IconSettings}]:[]),
   ];
@@ -379,7 +377,7 @@ export function BookingDashboard({
           ))}
       </nav>
       <div className="member-content" key={section}>
-        {!(section==="account"&&!active&&membership) && !(section === "reserve" && confirmation) && <h1
+        {!(section === "account" && (active || membership)) && !(section === "reserve" && confirmation) && <h1
           className="member-section-heading"
         >
           {section === "matches" ? activityCopy[locale].title : section === "reserve" ? portal.reserve : navigation.find((item) => item.id === section)?.label}
@@ -388,31 +386,18 @@ export function BookingDashboard({
         {section === "matches" && active && (
           <MemberActivity bookings={bookings} userId={profile.id} locale={locale} />
         )}
-        {section === "more" && (
-          <section className="member-more">
-            <h2>{locale === "es" ? "Más opciones" : "Més opcions"}</h2>
-            <Link href="/socis?section=bookings">{copy.bookingsNav}</Link>
-
-          </section>
-        )}
         {section === "account" && !active && membership && (
           <><MembershipOnboarding locale={locale} initial={membership} profile={profile}/><div className="enrolment-account-actions"><Button variant="outline" onClick={logout} disabled={Boolean(busy)}><LogOut size={15} aria-hidden="true"/>{copy.logout}</Button></div></>
         )}
-        {section === "account" && active && <MemberProfile profile={profile} locale={locale} />}
-        {section === "account" && notifications && <MemberPush locale={locale} {...notifications} />}
-        {section === "account" && active ? (
-          <div className="member-welcome">
-            <div>
-              <h2>{profile.full_name}</h2>
-              <p>{profile.email}</p>
-              <p>{active ? copy.active : copy.pending}</p>
-            </div>
+        {section === "account" && !active && notifications?.canTest && <MemberPush locale={locale} {...notifications} />}
+        {section === "account" && active && (
+          <MemberAccount profile={profile} locale={locale} copy={copy} tab={accountTab} notifications={notifications}>
             <Button variant="outline" onClick={logout} disabled={Boolean(busy)}>
               <LogOut size={16} aria-hidden="true" />
               {copy.logout}
             </Button>
-          </div>
-        ) : null}
+          </MemberAccount>
+        )}
         {error ? (
           <p className="form-error" role="alert">
             {error}

@@ -1,6 +1,6 @@
 export const pushCopy = {
   ca: {
-    title: "Notificacions",
+    title: "Notificacions del club",
     instructions: "Activa les notificacions del club en aquest dispositiu.",
     enable: "Activa les notificacions",
     disable: "Desactiva les notificacions",
@@ -29,7 +29,7 @@ export const pushCopy = {
     },
   },
   es: {
-    title: "Notificaciones",
+    title: "Notificaciones del club",
     instructions: "Activa las notificaciones del club en este dispositivo.",
     enable: "Activar notificaciones",
     disable: "Desactivar notificaciones",
@@ -58,7 +58,7 @@ export const pushCopy = {
     },
   },
   en: {
-    title: "Notifications",
+    title: "Club notifications",
     instructions: "Enable club notifications on this device.",
     enable: "Enable notifications",
     disable: "Disable notifications",

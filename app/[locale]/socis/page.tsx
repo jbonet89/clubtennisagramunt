@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { routing } from "@/i18n/routing";
 import { getMemberCopy } from "@/messages/members";
+import { accountTabs } from "@/messages/account";
 import { getMemberSession } from "@/lib/member-server";
 import { canSendPushTest, webPushConfig } from "@/lib/web-push-server";
 import { adminPortalHref, getAdminTab, getMemberReturn } from "@/lib/admin";
@@ -34,11 +35,11 @@ export default async function MemberPage({
   const active =
     profile.member_active && ["member", "admin"].includes(profile.role);
   const isAdmin = profile.role === "admin" && profile.member_active;
+  if (requested === "more") redirect(`/${locale}/socis?section=${active ? "bookings" : "account"}`);
   if(requested === "members" && isAdmin) redirect(`/${locale}/socis?section=administration`);
   const section = !active
     ? "account"
     : requested === "matches" ||
-        requested === "more" ||
         requested === "account" ||
         requested === "bookings"
       ? requested
@@ -97,7 +98,7 @@ export default async function MemberPage({
     }),
   );
   const copy = getMemberCopy(locale);
-  const notifications = section === "account" ? {
+  const notifications = section === "account" && (!active || tab === "notifications") ? {
     publicKey: webPushConfig()?.vapidDetails.publicKey,
     canTest: await canSendPushTest(supabase, profile),
   } : undefined;
@@ -105,9 +106,12 @@ export default async function MemberPage({
     section === "administration"
       ? { tab: getAdminTab(tab), returnSection: getMemberReturn(from) }
       : undefined;
+  const accountTab = section === "account" && active
+    ? accountTabs.find((value) => value === tab)
+    : undefined;
   const memberHref = administration
     ? adminPortalHref(administration.tab, administration.returnSection)
-    : "/socis?section=" + section;
+    : "/socis?section=" + section + (accountTab ? "&tab=" + accountTab : "");
   return (
     <MemberShell
       locale={locale}
@@ -118,6 +122,7 @@ export default async function MemberPage({
     >
       <BookingDashboard
         section={section}
+        accountTab={accountTab}
         administration={administration}
         locale={locale}
         copy={copy}
