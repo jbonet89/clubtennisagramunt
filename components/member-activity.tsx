@@ -169,9 +169,66 @@ export function MemberActivity({ bookings, userId, locale = "ca" }: {
  </div>;
 }
 
-export function BookingReminders({bookings,userId}:{bookings:Booking[];userId:string}){
- const [notice,setNotice]=useState("");useEffect(()=>{const sent=new Set<string>();function check(){const minutes=Number(localStorage.getItem("cta-reminder-"+userId)??30);if(!minutes)return;for(const b of bookings){const remaining=new Date(b.start_time).getTime()-Date.now();const key=b.id+":"+minutes;if(b.status!=="confirmed"||remaining<=0||remaining>minutes*60000||sent.has(key))continue;sent.add(key);const text=`La teva reserva a ${b.court_name} comença a les ${new Date(b.start_time).toLocaleTimeString("ca-ES",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"})}.`;setNotice(text);if("Notification" in window&&Notification.permission==="granted")new Notification("Club Tennis Agramunt",{body:text,tag:key});}}check();const timer=setInterval(check,30000);window.addEventListener("cta-reminder-change",check);return()=>{clearInterval(timer);window.removeEventListener("cta-reminder-change",check);};},[bookings,userId]);return notice?<p className="member-reminder" role="status">{notice}</p>:null;
+async function showBookingNotification(options: NotificationOptions) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    if (registration?.active) {
+      await registration.showNotification("Club Tennis Agramunt", options);
+    }
+  } catch {
+    // The in-page reminder remains visible if the browser rejects the notification.
+  }
 }
+
+export function BookingReminders({ bookings, userId }: {
+  bookings: Booking[];
+  userId: string;
+}) {
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const sent = new Set<string>();
+
+    function check() {
+      let minutes = 30;
+      try {
+        minutes = Number(localStorage.getItem("cta-reminder-" + userId) ?? 30);
+      } catch {
+        // Use the default when the browser blocks access to local storage.
+      }
+
+      if (!minutes) return;
+      for (const booking of bookings) {
+        const remaining = new Date(booking.start_time).getTime() - Date.now();
+        const tag = booking.id + ":" + minutes;
+        if (booking.status !== "confirmed" || remaining <= 0 || remaining > minutes * 60000 || sent.has(tag)) continue;
+
+        sent.add(tag);
+        const start = new Date(booking.start_time).toLocaleTimeString("ca-ES", {
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Europe/Madrid",
+        });
+        const text = `La teva reserva a ${booking.court_name} comença a les ${start}.`;
+        setNotice(text);
+        void showBookingNotification({ body: text, tag });
+      }
+    }
+
+    check();
+    const timer = setInterval(check, 30000);
+    window.addEventListener("cta-reminder-change", check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("cta-reminder-change", check);
+    };
+  }, [bookings, userId]);
+
+  return notice ? <p className="member-reminder" role="status">{notice}</p> : null;
+}
+
 export function CalendarReminder({
   booking,
   userId,
