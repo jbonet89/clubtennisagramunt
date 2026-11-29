@@ -2,10 +2,12 @@ import type { NextRequest } from "next/server";
 import webPush from "web-push";
 import { body, getLocale, json, sameOrigin } from "@/lib/api";
 import { getMemberSession } from "@/lib/member-server";
-import { canSendPushTest, createPushDatabase, pushEndpoint, webPushConfig } from "@/lib/web-push-server";
+import { canSendPushTest, pushEndpoint, webPushConfig } from "@/lib/web-push-server";
 import { pushCopy } from "@/messages/push";
 
 export const runtime = "nodejs";
+
+type PushDevice = { endpoint: string; p256dh: string; auth: string; locale: string };
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return json({ error: "forbidden" }, 403);
@@ -19,25 +21,16 @@ export async function POST(request: NextRequest) {
   const config = webPushConfig();
   if (!config) return json({ error: "unconfigured" }, 503);
 
-  const db = createPushDatabase(config);
-  const attempt = await db.rpc("claim_web_push_test", { p_sender: profile.id });
-  if (attempt.error) return json({ error: "error" }, 503);
-  if (!attempt.data) return json({ error: "cooldown" }, 429);
-
-  const recipient = await db.rpc("web_push_recipient", { p_email: email });
-  if (recipient.error) return json({ error: "error" }, 503);
-  if (!recipient.data) return json({ error: "notFound" }, 404);
-  const { data: { user }, error: authError } = await db.auth.admin.getUserById(recipient.data);
-  if (authError && authError.status !== 404) return json({ error: "error" }, 503);
-  if (!user?.email_confirmed_at || user.email?.toLowerCase() !== email) {
-    return json({ error: "notFound" }, 404);
-  }
-
   const origin = new URL(request.headers.get("origin")!).origin;
-  const target = { origin, user_id: recipient.data, vapid_key: config.vapidDetails.publicKey };
-  const { data: devices, error } = await db.from("web_push_subscriptions")
-    .select("endpoint,p256dh,auth,locale").match(target);
+  const target = { origin, email, vapid_key: config.vapidDetails.publicKey };
+  const { data, error } = await supabase.rpc("web_push_backend", {
+    p_token: config.databaseToken, p_action: "targets", p_data: target,
+  });
   if (error) return json({ error: "error" }, 503);
+  if (data?.error === "cooldown") return json({ error: "cooldown" }, 429);
+  if (data?.error === "notFound") return json({ error: "notFound" }, 404);
+  const devices = data?.devices as PushDevice[] | undefined;
+  if (!devices) return json({ error: "error" }, 503);
   if (!devices.length) return json({ error: "noDevices" }, 409);
 
   const results = await Promise.all(devices.map(async (device) => {
@@ -54,8 +47,8 @@ export async function POST(request: NextRequest) {
       return "accepted";
     } catch (failure) {
       if (failure instanceof webPush.WebPushError && [404, 410].includes(failure.statusCode)) {
-        const removed = await db.from("web_push_subscriptions").delete().match({
-          ...target, endpoint, p256dh: device.p256dh, auth: device.auth,
+        const removed = await supabase.rpc("web_push_backend", {
+          p_token: config.databaseToken, p_action: "expire", p_data: { ...target, ...device, endpoint },
         });
         return removed.error ? "failed" : "expired";
       }

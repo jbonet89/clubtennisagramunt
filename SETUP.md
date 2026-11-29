@@ -73,15 +73,17 @@ Referencia: https://vercel.com/docs/environment-variables
 
 ### Notificaciones Web Push de la PWA
 
-1. Aplica la migración `web_push_notifications` en el proyecto Supabase del
-   entorno. El servidor de Next.js usa `SUPABASE_SECRET_KEY` o la clave
-   heredada `SUPABASE_SERVICE_ROLE_KEY` para acceder a las suscripciones.
+1. Aplica las migraciones `web_push_notifications` y `scope_web_push_backend`
+   en Supabase. Genera un token con `openssl rand -base64 32` y conviértelo
+   a base64url sin relleno. Guarda el token en `WEB_PUSH_DB_TOKEN` en el
+   servidor de Next.js. Añade su hash SHA-256 a
+   `private.web_push_backend_keys.token_hash` como `bytea`.
 2. Genera un par VAPID por entorno con `npx web-push generate-vapid-keys`.
    Configura `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY` y
    `WEB_PUSH_SUBJECT=mailto:clubtennisagramunt1974@gmail.com` en Vercel.
    Guarda el par para los despliegues posteriores. Si lo cambias, el usuario
-   tendrá que volver a activar las notificaciones. La clave privada y la
-   clave de Supabase son exclusivas del servidor.
+   tendrá que volver a activar las notificaciones. La clave privada y el
+   token de acceso a las suscripciones son exclusivos del servidor.
 3. Vuelve a desplegar y abre el portal en el dominio HTTPS definitivo.
    En iOS 16.4 o iPadOS 16.4 y posteriores, añade la PWA a la pantalla de
    inicio y ábrela desde allí antes de activar las notificaciones.

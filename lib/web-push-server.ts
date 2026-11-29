@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createECDH } from "node:crypto";
 import type { Profile } from "@/lib/bookings";
 
@@ -21,13 +21,12 @@ function decodeKey(value: unknown, size: number) {
 }
 
 export function webPushConfig() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const databaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const databaseToken = process.env.WEB_PUSH_DB_TOKEN;
   const publicKey = process.env.WEB_PUSH_PUBLIC_KEY;
   const privateKey = process.env.WEB_PUSH_PRIVATE_KEY;
   const subject = process.env.WEB_PUSH_SUBJECT;
 
-  if (!url || !databaseKey || !publicKey || !privateKey ||
+  if (!decodeKey(databaseToken, 32) || !databaseToken || !publicKey || !privateKey ||
       !subject || !/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subject)) return null;
   const secret = decodeKey(privateKey, 32);
   if (!secret) return null;
@@ -40,13 +39,7 @@ export function webPushConfig() {
     return null;
   }
 
-  return { url, databaseKey, vapidDetails: { publicKey, privateKey, subject } };
-}
-
-export function createPushDatabase(config: NonNullable<ReturnType<typeof webPushConfig>>) {
-  return createClient(config.url, config.databaseKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  return { databaseToken, vapidDetails: { publicKey, privateKey, subject } };
 }
 
 export function pushEndpoint(value: unknown) {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
@@ -8,17 +9,28 @@ const other = "10000000-0000-4000-8000-000000000002";
 const origin = "https://club.example";
 const endpoint = "https://fcm.googleapis.com/fcm/send/sample";
 const migration = new URL("../../supabase/migrations/20261129183438_web_push_notifications.sql", import.meta.url);
+const backendMigration = new URL("../../supabase/migrations/20261129192015_scope_web_push_backend.sql", import.meta.url);
 
 try {
   await db.exec(`
     create role anon;
     create role authenticated;
     create role service_role bypassrls;
-    create table public.profiles (id uuid primary key, email text not null);
+    create schema private;
+    grant usage on schema private to authenticated;
+    create schema auth;
+    create function auth.uid() returns uuid language sql as
+      $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+    create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
+    create table public.profiles (id uuid primary key, email text not null, role text, member_active boolean);
     grant select on public.profiles to service_role;
   `);
-  await db.query("insert into public.profiles values ($1, 'Member@example.com'), ($2, 'other@example.com')", [member, other]);
+  await db.query("insert into public.profiles values ($1, 'Member@example.com', 'member', true), ($2, 'other@example.com', 'admin', true)", [member, other]);
+  await db.query("insert into auth.users values ($1, 'Member@example.com', now()), ($2, 'other@example.com', now())", [member, other]);
   await db.exec(readFileSync(migration, "utf8"));
+  await db.exec(readFileSync(backendMigration, "utf8"));
+  const token = randomBytes(32).toString("base64url");
+  await db.query("insert into private.web_push_backend_keys values (decode($1, 'hex'))", [createHash("sha256").update(token).digest("hex")]);
 
   for (const role of ["anon", "authenticated"]) {
     await db.exec(`set role ${role}`);
@@ -55,7 +67,32 @@ try {
   await db.query("delete from public.profiles where id = $1", [other]);
   const remaining = await db.query("select origin from public.web_push_subscriptions");
   assert.deepEqual(remaining.rows, [{ origin: "https://preview.example" }]);
-  console.log("Web Push SQL: private subscriptions, exact recipients, cooldown, device ownership and account deletion passed.");
+
+  await db.query("insert into public.profiles values ($1, 'other@example.com', 'admin', true)", [other]);
+  const signIn = async (id) => {
+    await db.exec("reset role");
+    await db.query("select set_config('test.uid', $1, false)", [id]);
+    await db.exec("set role authenticated");
+  };
+  const device = { origin, endpoint, p256dh: "a".repeat(87), auth: "a".repeat(22), vapid_key: "b".repeat(87), locale: "es" };
+  const targets = { origin, email: "member@example.com", vapid_key: device.vapid_key };
+  const call = async (action, data, proof = token) => {
+    const { rows } = await db.query("select public.web_push_backend($1, $2, $3) as reply", [proof, action, data]);
+    return rows[0].reply;
+  };
+  await signIn(member);
+  await assert.rejects(call("enable", device, "x".repeat(43)), { code: "42501" });
+  await call("enable", device);
+  assert.deepEqual(await call("status", device), { enabled: true });
+  await assert.rejects(call("targets", targets), { code: "42501" });
+  await signIn(other);
+  assert.deepEqual(await call("status", device), { enabled: false });
+  assert.equal((await call("targets", targets)).devices[0].endpoint, endpoint);
+  assert.deepEqual(await call("targets", targets), { error: "cooldown" });
+  await call("expire", { ...targets, ...device });
+  await signIn(member);
+  assert.deepEqual(await call("status", device), { enabled: false });
+  console.log("Web Push SQL: private subscriptions, scoped backend proof, operator permissions, cooldown and device ownership passed.");
 } finally {
   await db.close();
 }
