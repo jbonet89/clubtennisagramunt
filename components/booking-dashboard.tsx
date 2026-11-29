@@ -352,7 +352,7 @@ export function BookingDashboard({
   if (administration && profile.role === "admin" && active) {
     return (
       <div className="member-workspace" data-section="administration">
-        <BookingReminders bookings={bookings} userId={profile.id} />
+        <BookingReminders bookings={bookings} userId={profile.id} locale={locale} />
         <AdminPanel locale={locale} {...administration} />
       </div>
     );
@@ -360,7 +360,7 @@ export function BookingDashboard({
 
   return (
     <div className="member-workspace" data-section={section} data-member-active={active?"true":"false"} data-admin={profile.role==="admin"&&active?"true":undefined}>
-      <BookingReminders bookings={bookings} userId={profile.id} />
+      <BookingReminders bookings={bookings} userId={profile.id} locale={locale} />
       <nav className="member-navigation" aria-label={copy.navigation}>
         {navigation
           .filter((item) => active || item.id === "account")

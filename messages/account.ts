@@ -19,7 +19,9 @@ export const accountCopy = {
     notificationsGranted: "Els avisos estan activats en aquest navegador.",
     notificationsDenied: "Revisa els permisos de notificació del navegador.",
     notificationsUnavailable: "Aquest navegador no admet avisos. Pots afegir la reserva al calendari.",
-    reminderHelp: "Els avisos només arriben amb el portal obert. Per rebre'n amb el portal tancat, afegeix la reserva al calendari des de «Les meves reserves».",
+    reminderHelp: "Rebràs un avís per reserva en aquest dispositiu mentre el portal estigui obert. Per rebre un recordatori amb el portal tancat, afegeix la reserva al calendari.",
+    reminderNotice: (court: string, time: string) => `La teva reserva a ${court} comença a les ${time}.`,
+    dismissReminder: "Tanca l’avís",
   },
   es: {
     profile: "Perfil",
@@ -36,7 +38,9 @@ export const accountCopy = {
     notificationsGranted: "Los avisos están activados en este navegador.",
     notificationsDenied: "Revisa los permisos de notificación del navegador.",
     notificationsUnavailable: "Este navegador no admite avisos. Puedes añadir la reserva al calendario.",
-    reminderHelp: "Los avisos solo llegan con el portal abierto. Para recibirlos con el portal cerrado, añade la reserva al calendario desde «Mis reservas».",
+    reminderHelp: "Recibirás un aviso por reserva en este dispositivo mientras el portal esté abierto. Para recibir un recordatorio con el portal cerrado, añade la reserva al calendario.",
+    reminderNotice: (court: string, time: string) => `Tu reserva en ${court} empieza a las ${time}.`,
+    dismissReminder: "Cerrar aviso",
   },
   en: {
     profile: "Profile",
@@ -53,6 +57,9 @@ export const accountCopy = {
     notificationsGranted: "Notifications are enabled in this browser.",
     notificationsDenied: "Check your browser’s notification permissions.",
     notificationsUnavailable: "This browser does not support notifications. You can add your booking to your calendar.",
-    reminderHelp: "Browser notifications appear while the portal is open. For reminders when it’s closed, add the booking to your calendar from My bookings.",
+    reminderHelp: "You’ll get one alert per booking on this device while the portal is open. To get a reminder when it’s closed, add the booking to your calendar.",
+    reminderNotice: (court: string, time: string) => `Your booking on ${court} starts at ${time}.`,
+    dismissReminder: "Dismiss reminder",
   },
-} satisfies Record<Locale, Record<AccountTab, string> & Record<string, string | ((value: number) => string)>>;
+} satisfies Record<Locale, Record<AccountTab, string> &
+  Record<string, string | ((value: number) => string) | ((court: string, time: string) => string)>>;

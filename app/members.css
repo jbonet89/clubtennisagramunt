@@ -389,6 +389,9 @@
 .member-push-form { display: grid; justify-items: start; gap: 10px; width: min(100%, 28rem); }
 .member-push-form input { width: 100%; }
 .member-push [role="status"]:empty { display: none; }
+.member-reminders { display: grid; grid-column: 1 / -1; gap: 8px; }
+.member-reminders .member-reminder { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.member-reminder button { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 760px) {
   .member-workspace { display: block; }
   .member-workspace { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }

@@ -10,7 +10,7 @@
     "test:e2e": "playwright test",
     "test:member-register": "node tests/database/member-register.mjs",
     "test:participants": "node tests/database/booking-participants.mjs && node tests/database/shared-booking-results.mjs",
-    "test:push": "node tests/database/web-push.mjs && node --test tests/worker/web-push.mjs",
+    "test:push": "node tests/database/web-push.mjs && node --experimental-strip-types --test tests/worker/*.mjs",
     "test:portal": "node scripts/verify-member-portal.mjs",
     "test:membership-ui": "node scripts/verify-membership-design.mjs"
   },

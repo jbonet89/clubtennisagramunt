@@ -1,11 +1,13 @@
 "use client";
 
-import {useEffect,useState,type FormEvent} from "react";
+import {useEffect,useRef,useState,type FormEvent} from "react";
 import { IconTrophy, IconBallTennis, IconCalendar, IconArrowUpRight, IconPlus, IconCheck, IconChartBar } from "@tabler/icons-react";
 import { Link } from "@/i18n/navigation";
 import { portalCopy } from "@/messages/portal";
 import { buttonVariants } from "./ui/button";
 import { activityCopy } from "@/messages/activity";
+import { accountCopy } from "@/messages/account";
+import { bookingReminderTag, claimBookingReminder } from "@/lib/booking-reminders";
 import type { Locale } from "@/i18n/routing";
 import type {Booking} from "@/lib/bookings";
 type Score = {
@@ -182,16 +184,34 @@ async function showBookingNotification(options: NotificationOptions) {
   }
 }
 
-export function BookingReminders({ bookings, userId }: {
+async function closeBookingNotification(tag: string, bookingId: string) {
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    const notifications = await registration?.getNotifications() ?? [];
+    for (const notification of notifications) {
+      if (notification.tag === tag || notification.tag.startsWith(bookingId + ":")) notification.close();
+    }
+  } catch {
+    // The reminder in the portal can still be dismissed.
+  }
+}
+
+type BookingNotice = { tag: string; bookingId: string; text: string };
+
+export function BookingReminders({ bookings, userId, locale }: {
   bookings: Booking[];
   userId: string;
+  locale: Locale;
 }) {
-  const [notice, setNotice] = useState("");
+  const [notices, setNotices] = useState<BookingNotice[]>([]);
+  const shown = useRef(new Set<string>());
+  const labels = accountCopy[locale];
 
   useEffect(() => {
-    const sent = new Set<string>();
+    let cancelled = false;
 
     function check() {
+      if (cancelled) return;
       let minutes = 30;
       try {
         minutes = Number(localStorage.getItem("cta-reminder-" + userId) ?? 30);
@@ -199,34 +219,88 @@ export function BookingReminders({ bookings, userId }: {
         // Use the default when the browser blocks access to local storage.
       }
 
-      if (!minutes) return;
+      const now = Date.now();
+      const active = new Set<string>();
+      const newNotices: BookingNotice[] = [];
       for (const booking of bookings) {
-        const remaining = new Date(booking.start_time).getTime() - Date.now();
-        const tag = booking.id + ":" + minutes;
-        if (booking.status !== "confirmed" || remaining <= 0 || remaining > minutes * 60000 || sent.has(tag)) continue;
+        const date = new Date(booking.start_time);
+        const startsAt = date.getTime();
+        const remaining = startsAt - now;
+        const tag = bookingReminderTag(userId, booking.id, startsAt);
+        if (!minutes || booking.status !== "confirmed" || remaining <= 0) continue;
+        active.add(tag);
+        if (remaining > minutes * 60000 || shown.current.has(tag)) continue;
 
-        sent.add(tag);
-        const start = new Date(booking.start_time).toLocaleTimeString("ca-ES", {
+        shown.current.add(tag);
+        try {
+          if (!claimBookingReminder(localStorage, userId, tag, startsAt, now)) continue;
+        } catch {
+          // The in-memory claim covers this page when storage is unavailable.
+        }
+        const start = date.toLocaleTimeString(locale, {
           hour: "2-digit",
           minute: "2-digit",
           timeZone: "Europe/Madrid",
         });
-        const text = `La teva reserva a ${booking.court_name} comença a les ${start}.`;
-        setNotice(text);
+        const text = labels.reminderNotice(booking.court_name, start);
+        newNotices.push({ tag, bookingId: booking.id, text });
         void showBookingNotification({ body: text, tag });
+      }
+      setNotices((current) => {
+        const visible = current.filter((notice) => active.has(notice.tag));
+        return !newNotices.length && visible.length === current.length ? current : [...visible, ...newNotices];
+      });
+    }
+
+    function refresh() {
+      if (navigator.locks) void navigator.locks.request("cta-booking-reminders-" + userId, check).catch(check);
+      else check();
+    }
+
+    function preferenceChanged() {
+      refresh();
+      try {
+        if (localStorage.getItem("cta-reminder-" + userId) !== "0") return;
+        for (const booking of bookings) {
+          if (Date.parse(booking.start_time) <= Date.now()) continue;
+          void closeBookingNotification(bookingReminderTag(userId, booking.id, Date.parse(booking.start_time)), booking.id);
+        }
+      } catch {
+        // There is no persisted preference to apply when storage is unavailable.
       }
     }
 
-    check();
-    const timer = setInterval(check, 30000);
-    window.addEventListener("cta-reminder-change", check);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("cta-reminder-change", check);
-    };
-  }, [bookings, userId]);
+    function storageChanged(event: StorageEvent) {
+      if (event.key === "cta-reminder-" + userId) preferenceChanged();
+    }
 
-  return notice ? <p className="member-reminder" role="status">{notice}</p> : null;
+    refresh();
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener("cta-reminder-change", preferenceChanged);
+    window.addEventListener("storage", storageChanged);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener("cta-reminder-change", preferenceChanged);
+      window.removeEventListener("storage", storageChanged);
+    };
+  }, [bookings, labels, locale, userId]);
+
+  function dismiss(notice: BookingNotice) {
+    setNotices((current) => current.filter(({ tag }) => tag !== notice.tag));
+    void closeBookingNotification(notice.tag, notice.bookingId);
+  }
+
+  return notices.length ? (
+    <div className="member-reminders">
+      {notices.map((notice) => (
+        <div className="member-reminder" key={notice.tag}>
+          <p role="status">{notice.text}</p>
+          <button type="button" onClick={() => dismiss(notice)}>{labels.dismissReminder}</button>
+        </div>
+      ))}
+    </div>
+  ) : null;
 }
 
 export function CalendarReminder({

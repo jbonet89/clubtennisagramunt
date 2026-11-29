@@ -1,7 +1,7 @@
 export const pushCopy = {
   ca: {
     title: "Notificacions del club",
-    instructions: "Activa les notificacions del club en aquest dispositiu.",
+    instructions: "Activa les notificacions del club per rebre avisos en aquest dispositiu, fins i tot amb el portal tancat.",
     enable: "Activa les notificacions",
     disable: "Desactiva les notificacions",
     enabled: "Notificacions activades en aquest dispositiu.",
@@ -21,7 +21,7 @@ export const pushCopy = {
       unconfigured: "El servei de notificacions encara no està configurat.",
       invalid: "Revisa les dades i torna-ho a provar.",
       notFound: "No s’ha trobat cap compte confirmat amb aquest correu.",
-      noDevices: "El destinatari ha d’activar les notificacions en un dispositiu.",
+      noDevices: "El destinatari no té cap dispositiu registrat. Ha de tocar «Activa les notificacions» al dispositiu on vulgui rebre l’avís.",
       cooldown: "Espera uns segons abans de tornar-ho a provar.",
       delivery: "El servei push no ha acceptat la notificació.",
       forbidden: "No tens permís per fer aquesta acció.",
@@ -30,7 +30,7 @@ export const pushCopy = {
   },
   es: {
     title: "Notificaciones del club",
-    instructions: "Activa las notificaciones del club en este dispositivo.",
+    instructions: "Activa las notificaciones del club para recibir avisos en este dispositivo, incluso con el portal cerrado.",
     enable: "Activar notificaciones",
     disable: "Desactivar notificaciones",
     enabled: "Notificaciones activadas en este dispositivo.",
@@ -50,7 +50,7 @@ export const pushCopy = {
       unconfigured: "El servicio de notificaciones todavía no está configurado.",
       invalid: "Revisa los datos y vuelve a intentarlo.",
       notFound: "No se ha encontrado ninguna cuenta confirmada con ese correo.",
-      noDevices: "El destinatario debe activar las notificaciones en un dispositivo.",
+      noDevices: "El destinatario no tiene ningún dispositivo registrado. Debe pulsar «Activar notificaciones» en el dispositivo donde quiera recibir el aviso.",
       cooldown: "Espera unos segundos antes de volver a intentarlo.",
       delivery: "El servicio push no ha aceptado la notificación.",
       forbidden: "No tienes permiso para realizar esta acción.",
@@ -59,7 +59,7 @@ export const pushCopy = {
   },
   en: {
     title: "Club notifications",
-    instructions: "Enable club notifications on this device.",
+    instructions: "Enable club notifications to receive alerts on this device even when the portal is closed.",
     enable: "Enable notifications",
     disable: "Disable notifications",
     enabled: "Notifications enabled on this device.",
@@ -79,7 +79,7 @@ export const pushCopy = {
       unconfigured: "The notification service is not set up yet.",
       invalid: "Check the details and try again.",
       notFound: "No confirmed account was found with that email address.",
-      noDevices: "The recipient needs to enable notifications on a device.",
+      noDevices: "The recipient has no registered devices. They need to click “Enable notifications” on the device where they want to receive the alert.",
       cooldown: "Wait a few seconds before trying again.",
       delivery: "The push service did not accept the notification.",
       forbidden: "You do not have permission to perform this action.",
