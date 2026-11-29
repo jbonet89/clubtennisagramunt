@@ -2,6 +2,130 @@
 .member-app .member-main{max-width:1320px;padding:32px 28px 56px}
 .member-app .member-workspace{grid-template-columns:196px minmax(0,1fr);gap:32px}
 .member-app .member-section-heading{font-size:32px;line-height:1.15;margin:0 0 10px;letter-spacing:-.025em}
+.member-account {
+  width: 100%;
+  max-width: 620px;
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.member-app .member-account .member-section-heading {
+  margin: 0 0 4px;
+}
+.account-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.account-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.account-options,
+.account-panel {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+.account-options {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.account-options li + li {
+  border-top: 1px solid var(--border);
+}
+.account-options a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.account-options li:first-child {
+  border-radius: 12px 12px 0 0;
+}
+.account-options li:last-child {
+  border-radius: 0 0 12px 12px;
+}
+.account-options li a {
+  border-radius: inherit;
+}
+.account-options a:hover {
+  background: #f5f3ed;
+}
+.account-options svg {
+  color: var(--primary);
+}
+.account-back:focus-visible,
+.account-options a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.account-panel {
+  padding: 24px;
+}
+.account-form,
+.account-field,
+.account-form label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.account-form {
+  gap: 16px;
+}
+.account-form label,
+.account-email dt {
+  font-weight: 600;
+}
+.account-form p,
+.account-email {
+  margin: 0;
+}
+.account-email dd {
+  margin: 4px 0 0;
+  color: #444655;
+  overflow-wrap: anywhere;
+}
+.account-help {
+  color: #444655;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.account-actions {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+.account-actions button,
+.account-form button {
+  justify-self: start;
+  height: auto;
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 9px 14px;
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .account-panel {
+    padding: 16px;
+  }
+  .account-options a {
+    padding-inline: 14px;
+  }
+}
+
 .portal-intro{font-size:13px;color:#444655;margin:0 0 26px}
 .member-app .member-topbar{min-height:76px;padding:14px 28px;border-bottom:5px solid #d0f038}
 .member-app .member-navigation a{font-size:12px;padding:12px;min-height:44px}

@@ -13,10 +13,10 @@ export function getAdminTab(value: unknown): AdminTab {
     : "resum";
 }
 
-export type MemberReturnSection = "reserve" | "bookings" | "matches" | "account" | "more";
+export type MemberReturnSection = "reserve" | "bookings" | "matches" | "account";
 
 export function getMemberReturn(value: unknown): MemberReturnSection {
-  return value === "bookings" || value === "matches" || value === "account" || value === "more"
+  return value === "bookings" || value === "matches" || value === "account"
     ? value
     : "reserve";
 }

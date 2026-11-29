@@ -964,9 +964,6 @@
   .member-workspace[data-admin="true"] .member-navigation [data-nav="administration"] {
     min-width: max-content;
   }
-  .member-workspace[data-admin="true"] .member-navigation [data-nav="more"] {
-    display: none;
-  }
 }
 @media (max-width: 760px) {
   .enrolment-progress strong {
@@ -1052,5 +1049,3 @@
   cursor: crosshair;
 }
 .membership-signature button { justify-self: start; min-height: 44px; text-decoration: underline; }
-.account-password { margin-block: 24px; }
-.account-password summary { cursor: pointer; font-weight: 700; margin-bottom: 12px; }
