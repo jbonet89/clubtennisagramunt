@@ -4,6 +4,7 @@ import { hasLocale } from "next-intl";
 import { routing } from "@/i18n/routing";
 import { getMemberCopy } from "@/messages/members";
 import { getMemberSession } from "@/lib/member-server";
+import { canSendPushTest, webPushConfig } from "@/lib/web-push-server";
 import { adminPortalHref, getAdminTab, getMemberReturn } from "@/lib/admin";
 import { MemberShell } from "@/components/member-shell";
 import { BookingDashboard } from "@/components/booking-dashboard";
@@ -96,6 +97,10 @@ export default async function MemberPage({
     }),
   );
   const copy = getMemberCopy(locale);
+  const notifications = section === "account" ? {
+    publicKey: webPushConfig()?.vapidDetails.publicKey,
+    canTest: await canSendPushTest(supabase, profile),
+  } : undefined;
   const administration =
     section === "administration"
       ? { tab: getAdminTab(tab), returnSection: getMemberReturn(from) }
@@ -117,6 +122,7 @@ export default async function MemberPage({
         locale={locale}
         copy={copy}
         profile={profile}
+        notifications={notifications}
         courts={courtList}
         settings={settings.data as ClubSettings}
         initialBookings={bookings}

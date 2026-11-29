@@ -410,6 +410,10 @@
 .member-content .member-welcome { padding: 28px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
 .member-welcome h2, .member-welcome p { overflow-wrap: anywhere; }
 .member-content .member-welcome p { line-height: 1.8; }
+.member-content .member-push { display: grid; justify-items: start; gap: 12px; padding: 24px 0; border-top: 1px solid var(--border); }
+.member-push-form { display: grid; justify-items: start; gap: 10px; width: min(100%, 28rem); }
+.member-push-form input { width: 100%; }
+.member-push [role="status"]:empty { display: none; }
 @media (max-width: 760px) {
   .member-workspace { display: block; }
   .member-workspace { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }

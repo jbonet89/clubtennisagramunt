@@ -12,6 +12,39 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+self.addEventListener("push", (event) => {
+  let message;
+  try {
+    message = event.data?.json();
+  } catch {
+    return;
+  }
+  if (typeof message?.title !== "string" || typeof message.body !== "string" ||
+      typeof message.url !== "string" ||
+      !/^\/(ca|es|en)\/socis$/.test(message.url)) return;
+
+  event.waitUntil(self.registration.showNotification(message.title, {
+    body: message.body,
+    icon: "/pwa/cta-192.png",
+    data: { url: message.url },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const path = event.notification.data?.url;
+  if (typeof path !== "string" || !/^\/(ca|es|en)\/socis$/.test(path)) return;
+  const target = new URL(path, self.location.origin);
+
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const existing = windows.find((client) => new URL(client.url).pathname === target.pathname);
+    if (existing) return existing.focus();
+
+    return self.clients.openWindow(target.href);
+  })());
+});
+
 self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate" || event.request.method !== "GET") return;
 

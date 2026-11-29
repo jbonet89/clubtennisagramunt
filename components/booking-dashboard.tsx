@@ -2,6 +2,8 @@
 
 import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconArrowUpRight, IconSettings, IconX } from "@tabler/icons-react";
 import { BookingCalendar } from "./booking-calendar";
+import { MemberPush } from "./member-push";
+import { removePushOnLogout } from "@/lib/web-push-browser";
 import { BookingTimePicker } from "./booking-time-picker";
 import { NextMatch, BookingRules, CourtCare } from "./member-booking-aside";
 import { administrationCopy } from "@/messages/administration";
@@ -52,6 +54,7 @@ export function BookingDashboard({
   locale,
   copy,
   profile,
+  notifications,
   courts,
   settings,
   initialBookings,
@@ -63,6 +66,7 @@ export function BookingDashboard({
   locale: Locale;
   copy: MemberCopy;
   profile: Profile;
+  notifications?: { publicKey?: string; canTest: boolean };
   courts: Court[];
   settings: ClubSettings;
   initialBookings: Booking[];
@@ -314,6 +318,7 @@ export function BookingDashboard({
   async function logout() {
     setBusy("logout");
     try {
+      await removePushOnLogout().catch(() => {});
       const response = await fetch("/api/auth/logout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -394,6 +399,7 @@ export function BookingDashboard({
           <><MembershipOnboarding locale={locale} initial={membership} profile={profile}/><div className="enrolment-account-actions"><Button variant="outline" onClick={logout} disabled={Boolean(busy)}><LogOut size={15} aria-hidden="true"/>{copy.logout}</Button></div></>
         )}
         {section === "account" && active && <MemberProfile profile={profile} locale={locale} />}
+        {section === "account" && notifications && <MemberPush locale={locale} {...notifications} />}
         {section === "account" && active ? (
           <div className="member-welcome">
             <div>
