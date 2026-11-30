@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect,useRef,useState,type FormEvent} from "react";
-import { IconTrophy, IconBallTennis, IconCalendar, IconArrowUpRight, IconPlus, IconCheck, IconChartBar } from "@tabler/icons-react";
+import { IconTrophy, IconBallTennis, IconCalendar, IconArrowUpRight, IconChevronDown, IconPlus, IconMinus, IconCheck, IconChartBar } from "@tabler/icons-react";
 import { Link } from "@/i18n/navigation";
 import { portalCopy } from "@/messages/portal";
 import { buttonVariants } from "./ui/button";
@@ -46,6 +46,16 @@ function personalSets(result: Result, userId: string) {
   return onFirstSide ? sets : sets.map(([first, second]) => [second, first]);
 }
 
+function canReviewResult(booking: Booking, result: Result | undefined, userId: string) {
+  if (!result || result.confirmed_at || result.user_id === userId) return false;
+  const people = booking.participants ?? [];
+  if (!people.some(person => person.kind === "member" && person.member_id !== booking.user_id)) return false;
+
+  const reviewer = result.reviewer_id;
+  return !reviewer || reviewer === userId ||
+    (reviewer !== booking.user_id && !people.some(person => person.member_id === reviewer));
+}
+
 export function MemberActivity({ bookings, userId, locale = "ca", initialBookingId = "" }: {
   bookings: Booking[];
   userId: string;
@@ -60,34 +70,47 @@ export function MemberActivity({ bookings, userId, locale = "ca", initialBooking
  const [partnerIndex,setPartnerIndex]=useState<number | null>(null);
  const [search,setSearch]=useState("");
  const [format,setFormat]=useState("");
+ const [statusFilter,setStatusFilter]=useState("");
+ const linkedMatch = useRef<HTMLElement>(null);
+ const statusControl = useRef<HTMLSelectElement>(null);
  const [results,setResults]=useState<Result[]>([]);
  const [message,setMessage]=useState("");
  const [loading,setLoading]=useState(true);
+ const [loadFailed,setLoadFailed]=useState(false);
  const [busy,setBusy]=useState(false);
  useEffect(() => {
    const controller = new AbortController();
    loadResults(controller.signal)
      .then(data => { if (!controller.signal.aborted) setResults(data); })
-     .catch(() => { if (!controller.signal.aborted) setMessage(t.error); })
+     .catch(() => { if (!controller.signal.aborted) setLoadFailed(true); })
      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
    return () => controller.abort();
- },[t]);
+ }, []);
  const eligible=bookings.filter(b=>b.status==="confirmed"&&new Date(b.end_time).getTime()<=Date.now());
- const shown=eligible.filter(b=>(!format||b.match_format===format)&&`${b.players} ${formatCourtName(b.court_name, locale)} ${b.court_name}`.toLocaleLowerCase(locale).includes(search.toLocaleLowerCase(locale)));
- const selected = eligible.find(booking => booking.id === chosenBooking) ?? eligible[0];
- const existing = results.find(result => result.booking_id === selected?.id);
+ const resultsByBooking = new Map(results.map(result => [result.booking_id, result]));
+ const query = search.trim().toLocaleLowerCase(locale);
+ const shown = eligible.filter(booking => {
+   const result = resultsByBooking.get(booking.id);
+   return (!format || booking.match_format === format) &&
+     `${booking.players} ${formatCourtName(booking.court_name, locale)} ${booking.court_name}`.toLocaleLowerCase(locale).includes(query) &&
+     (statusFilter !== "missing" || !result) &&
+     (statusFilter !== "review" || Boolean(result && !result.confirmed_at));
+ });
+ const selected = shown.find(booking => booking.id === chosenBooking);
+ const existing = resultsByBooking.get(chosenBooking);
  const people = selected?.participants ?? [];
  const doubles = selected?.match_format === "doubles";
  const shared = people.some(person => person.kind === "member" && person.member_id !== selected?.user_id);
- const assignedReviewer = existing?.reviewer_id;
- const canReview = Boolean(shared && existing && existing.user_id !== userId && !existing.confirmed_at &&
-   (!assignedReviewer || assignedReviewer === userId ||
-    (assignedReviewer !== selected?.user_id && !people.some(person => person.member_id === assignedReviewer))));
+ const canReview = selected ? canReviewResult(selected, existing, userId) : false;
  const canEdit = !existing || (existing.user_id === userId && (!shared || !existing.confirmed_at)) ||
    (canReview && editingCorrection);
  const canConfirm = canReview && !editingCorrection && (!doubles || existing?.partner_index != null);
  const firstSide = people.length ? [people[0].name, partnerIndex ? people[partnerIndex]?.name : null].filter(Boolean).join(" / ") : portal.yourScore;
  const secondSide = people.length ? people.slice(1).filter((_, index) => index + 1 !== partnerIndex).map(person => person.name).join(" / ") : portal.rivalScore;
+
+ useEffect(() => {
+   if (!loading) linkedMatch.current?.scrollIntoView({ block: "start" });
+ }, [loading]);
 
  useEffect(() => {
    setEditingCorrection(false);
@@ -104,7 +127,7 @@ export function MemberActivity({ bookings, userId, locale = "ca", initialBooking
 
  async function submit(event: FormEvent<HTMLFormElement>) {
    event.preventDefault();
-   if (busy || loading || !selected || (!canEdit && !canConfirm)) return;
+   if (busy || loading || loadFailed || !selected || (!canEdit && !canConfirm)) return;
    setBusy(true);
    setMessage("");
    try {
@@ -116,6 +139,10 @@ export function MemberActivity({ bookings, userId, locale = "ca", initialBooking
        sets: score,
        partner_index: doubles ? partnerIndex : null,
      });
+     if (statusFilter === "missing" || (statusFilter === "review" && result.confirmed_at)) {
+       setChosenBooking("");
+       statusControl.current?.focus();
+     }
      setResults(current => [...current.filter(row => row.booking_id !== selected.id), { ...result, bookings: selected }]);
      setMessage(result.confirmed_at ? (canConfirm ? t.confirmed : t.saved) : t.proposed);
    } catch (error) {
@@ -135,49 +162,136 @@ export function MemberActivity({ bookings, userId, locale = "ca", initialBooking
  }
  const stats=[[t.wonMatches,totals.wins,totals.matches],[t.wonGames,totals.games,totals.totalGames],[t.wonSets,totals.sets,totals.totalSets]] as const;
  const outcome=(r:Result)=>{const won=personalSets(r,userId).filter(([a,b])=>a>b).length;const lost=r.sets.length-won;return won>lost?"win":won<lost?"loss":"draw";};
+ const resultForm = !loading && !loadFailed && selected && (
+   <form onSubmit={submit} className="result-form" aria-label={portal.resultForm}>
+    <p role="status" className={message ? "activity-message" : "sr-only"}>{message}</p>
+    {doubles && (canEdit || partnerIndex !== null) && (
+      <label>{t.partner} · {people[0]?.name}
+        <select required value={partnerIndex ?? ""} disabled={!canEdit || busy}
+          onChange={e => setPartnerIndex(e.target.value ? Number(e.target.value) : null)}>
+          <option value="">{t.choosePartner}</option>
+          {people.length < 4 && <option value={0}>{t.partnerRemoved}</option>}
+          {people.slice(1).map((person, index) => <option key={index} value={index + 1}>{person.name}</option>)}
+        </select>
+      </label>
+    )}
+    {(!doubles || partnerIndex !== null) && (
+      <fieldset className="set-entry" disabled={!canEdit || busy}>
+        <legend>{t.score}</legend>
+        <p className="field-help">{firstSide} · {secondSide}</p>
+        <div className="set-inputs">
+          {scoreSets.map((pair, setIndex) => <div className="set-input" key={setIndex}>
+            <span>{portal.set} {setIndex + 1}</span>
+            <div>
+              {pair.map((score, sideIndex) => <label key={sideIndex}>
+                <span className="sr-only">{portal.set} {setIndex + 1} · {sideIndex === 0 ? firstSide : secondSide}</span>
+                <input type="number" inputMode="numeric" min={0} max={7}
+                  required={setIndex === 0 || pair.some(Boolean)} value={score} placeholder="–" onChange={event => {
+                    const value = event.target.value;
+                    setScoreSets(rows => rows.map((row, i) => i === setIndex ?
+                      row.map((previous, j) => j === sideIndex ? value : previous) : row));
+                  }} />
+              </label>)}
+            </div>
+          </div>)}
+        </div>
+        {canEdit && <div className="set-actions">
+          <button type="button" disabled={scoreSets.length >= 5}
+            onClick={() => setScoreSets(rows => [...rows, ["", ""]])}>
+            <IconPlus size={14} aria-hidden="true" />{portal.addSet}
+          </button>
+          <button type="button" disabled={scoreSets.length <= 1}
+            onClick={() => setScoreSets(rows => rows.slice(0, -1))}>
+            <IconMinus size={14} aria-hidden="true" />{t.removeLastSet}
+          </button>
+        </div>}
+      </fieldset>
+    )}
+    <div className="result-form-footer">
+      <p>{existing?.confirmed_at && !canEdit ? t.confirmed :
+        existing && doubles && existing.partner_index === null ? t.awaitingTeams :
+        canReview ? t.review : existing && shared ? t.awaitingConfirmation : t.help}</p>
+      {canReview && <button type="button" className="result-correction" disabled={busy} onClick={() => setEditingCorrection(value => !value)}>
+        {editingCorrection ? t.cancelCorrection : t.correct}
+      </button>}
+      {(canEdit || canConfirm) && <button type="submit" disabled={busy || (doubles && partnerIndex === null)}>
+        <IconCheck size={17} aria-hidden="true"/>{busy ? t.saving : canConfirm ? t.confirm : editingCorrection ? t.saveCorrection : t.save}
+      </button>}
+    </div>
+   </form>
+ );
  return <div className="activity-layout">
   <div className="activity-primary">
    <header className="activity-heading"><p>{t.intro}</p></header>
-   {message&&<p className="activity-message" role="status">{message}</p>}
    {loading?<p role="status">{t.loading}</p>:<div className="match-stat-cards">{stats.map(([label,value,total],i)=><section key={label} data-stat={i}><header><h3>{label}</h3>{i===0?<IconTrophy size={17}/>:i===1?<IconBallTennis size={17}/>:<IconChartBar size={17}/>}</header><div className="stat-fraction"><strong>{value}</strong><span>/ {total}</span><small>{total?Math.round(value/total*100):0}%</small></div><meter aria-label={label} min={0} max={total||1} value={value}/></section>)}</div>}
    <p className="activity-note">{t.draws}</p>
-   <section id="match-result" className="result-editor"><header><h3><IconPlus size={20} aria-hidden="true"/>{portal.resultForm}</h3><span>{portal.noCost}</span></header>
-   {!eligible.length?<p>{t.noMatches}</p>:<form onSubmit={submit} className="result-form">
-     <label className="result-match">{t.match}<select name="booking_id" required value={selected?.id ?? ""} disabled={busy} onChange={e=>setChosenBooking(e.target.value)}>{eligible.map(b=><option key={b.id} value={b.id}>{new Date(b.start_time).toLocaleDateString(locale,{timeZone:"Europe/Madrid"})} · {formatCourtName(b.court_name, locale)} · {b.players}</option>)}</select></label>
-     {doubles && (canEdit || partnerIndex !== null) && (
-       <label className="result-match">{t.partner} · {people[0]?.name}
-         <select required value={partnerIndex ?? ""} disabled={!canEdit || busy || loading}
-           onChange={e => setPartnerIndex(e.target.value ? Number(e.target.value) : null)}>
-           <option value="">{t.choosePartner}</option>
-           {people.length < 4 && <option value={0}>{t.partnerRemoved}</option>}
-           {people.slice(1).map((person, index) => <option key={index} value={index + 1}>{person.name}</option>)}
-         </select>
-       </label>
-     )}
-     {(!doubles || partnerIndex !== null) && (
-       <fieldset className="set-entry" disabled={!canEdit || busy || loading}>
-         <legend>{t.score}</legend>
-         <p className="field-help">{firstSide} · {secondSide}</p>
-         <div className="set-inputs">{scoreSets.map((pair,i)=><div className="set-input" key={i}><span>{portal.set} {i+1}</span><div>{pair.map((n,j)=><label key={j}><span className="sr-only">{portal.set} {i+1} · {j===0?firstSide:secondSide}</span><input type="number" inputMode="numeric" min={0} max={7} required={i===0||pair.some(Boolean)} value={n} placeholder="–" onChange={e=>setScoreSets(rows=>rows.map((row,k)=>k===i?row.map((v,l)=>l===j?e.target.value:v):row))}/></label>)}</div></div>)}</div>
-         {canEdit && scoreSets.length<5&&<button type="button" className="add-set" onClick={()=>setScoreSets(rows=>[...rows,["",""]])}><IconPlus size={14} aria-hidden="true"/>{portal.addSet}</button>}
-       </fieldset>
-     )}
-     <div className="result-form-footer">
-       <p>{existing?.confirmed_at && !canEdit ? t.confirmed :
-         existing && doubles && existing.partner_index === null ? t.awaitingTeams :
-         canReview ? t.review : existing && shared ? t.awaitingConfirmation : t.help}</p>
-       {canReview && <button type="button" disabled={busy || loading} onClick={() => setEditingCorrection(value => !value)}>
-         {editingCorrection ? t.cancelCorrection : t.correct}
-       </button>}
-       {(canEdit || canConfirm) && <button type="submit" disabled={busy || loading || (doubles && partnerIndex === null)}>
-         <IconCheck size={17} aria-hidden="true"/>{busy ? t.saving : canConfirm ? t.confirm : editingCorrection ? t.saveCorrection : t.save}
-       </button>}
-     </div>
-   </form>}
-   </section>
-   <section className="result-history"><header><h3>{t.history}</h3><span>{eligible.length}</span></header>
-   <div className="history-filters"><label>{t.search}<input type="search" value={search} onChange={e=>setSearch(e.target.value)}/></label><label>{t.mode}<select value={format} onChange={e=>setFormat(e.target.value)}><option value="">{t.all}</option><option value="singles">{t.singles}</option><option value="doubles">{t.doubles}</option></select></label></div>
-   <div className="match-history">{shown.map(b=>{const r=results.find(r=>r.booking_id===b.id);const state=r?.confirmed_at?outcome(r):"pending";const date=new Date(b.start_time);return <article key={b.id}><time className="match-date" dateTime={b.start_time}><span>{date.toLocaleDateString(locale,{month:"short",timeZone:"Europe/Madrid"})}</span><strong>{date.toLocaleDateString(locale,{day:"2-digit",timeZone:"Europe/Madrid"})}</strong></time><div className="match-info"><h4>{b.players}</h4><p>{formatCourtName(b.court_name, locale)}{b.match_format?` · ${t[b.match_format]}`:""}</p><span>{date.toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"})}</span></div><div className="match-score" aria-label={t.score}>{(r ? (b.match_format === "doubles" && r.partner_index === null ? r.sets : personalSets(r,userId)) : []).map((pair,i)=><span key={i}><strong>{pair[0]}</strong><span>{pair[1]}</span></span>)}</div><div className="match-result"><span data-outcome={state}>{loading?t.loading:state !== "pending" ? portal[state] : r ? t.awaitingConfirmation : t.pending}</span><button type="button" aria-label={`${portal.resultForm} · ${b.players}`} onClick={()=>{setChosenBooking(b.id);document.querySelector('.result-editor')?.scrollIntoView({behavior:"smooth",block:"center"});}}><IconArrowUpRight size={17} aria-hidden="true"/></button></div></article>})}{!shown.length&&<p>{t.noResults}</p>}</div>
+   <section className="result-history">
+    <header><h3>{t.history}</h3><span>{shown.length}</span></header>
+    <div className="history-filters">
+      <label>{t.search}<input type="search" value={search} disabled={busy} onChange={event => setSearch(event.target.value)} /></label>
+      <label>{t.mode}
+        <select value={format} disabled={busy} onChange={event => setFormat(event.target.value)}>
+          <option value="">{t.all}</option>
+          <option value="singles">{t.singles}</option>
+          <option value="doubles">{t.doubles}</option>
+        </select>
+      </label>
+      <label>{t.resultStatus}
+        <select ref={statusControl} value={statusFilter} disabled={loading || loadFailed}
+          aria-disabled={busy} onChange={event => { if (!busy) setStatusFilter(event.target.value); }}>
+          <option value="">{t.allStatuses}</option>
+          <option value="missing">{t.pending}</option>
+          <option value="review">{t.awaitingConfirmation}</option>
+        </select>
+      </label>
+    </div>
+    {!selected && !loadFailed && <p role="status" className={message ? "activity-message" : "sr-only"}>{message}</p>}
+    {loadFailed && <p role="alert" className="activity-message">{t.error}</p>}
+    <div className="match-history">
+      {shown.map(booking => {
+        const result = resultsByBooking.get(booking.id);
+        const expanded = booking.id === selected?.id;
+        const linked = booking.id === initialBookingId;
+        const panelId = `result-${booking.id}`;
+        const state = result?.confirmed_at ? outcome(result) :
+          canReviewResult(booking, result, userId) ? "action" : "pending";
+        const status = state === "action" ? t.pendingYourConfirmation :
+          state !== "pending" ? portal[state] : result ? t.awaitingConfirmation : t.pending;
+        const date = new Date(booking.start_time);
+        const scores = result && (booking.match_format === "doubles" && result.partner_index === null ?
+          result.sets : personalSets(result, userId));
+        return <article key={booking.id} id={linked ? "match-result" : undefined} ref={linked ? linkedMatch : undefined}>
+          <button type="button" className="match-row" aria-expanded={expanded} aria-controls={panelId}
+            aria-disabled={busy} onClick={() => {
+              if (busy) return;
+              setChosenBooking(expanded ? "" : booking.id);
+              setMessage("");
+            }}>
+            <time className="match-date" dateTime={booking.start_time}>
+              <span>{date.toLocaleDateString(locale, {month: "short", timeZone: "Europe/Madrid"})}</span>
+              <strong>{date.toLocaleDateString(locale, {day: "2-digit", timeZone: "Europe/Madrid"})}</strong>
+            </time>
+            <span className="match-info">
+              <strong>{booking.players}</strong>
+              <span>{formatCourtName(booking.court_name, locale)}{booking.match_format ? ` · ${t[booking.match_format]}` : ""}</span>
+              <span>{date.toLocaleTimeString(locale, {hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid"})}</span>
+            </span>
+            {scores && <span className="match-score">
+              <span className="sr-only">{t.score}</span>
+              {scores.map(([first, second], index) => <span key={index}><strong>{first}</strong><span>{second}</span></span>)}
+            </span>}
+            <span className="match-result">
+              {!loading && !loadFailed && <span data-outcome={state}>{status}</span>}
+              <IconChevronDown size={17} aria-hidden="true" />
+            </span>
+          </button>
+          <div className="match-editor" id={panelId} hidden={!expanded}>
+            {expanded && resultForm}
+          </div>
+        </article>;
+      })}
+      {!shown.length && <p>{eligible.length ? t.noResults : t.noMatches}</p>}
+    </div>
    </section>
   </div>
   <aside className="activity-aside">

@@ -1,5 +1,9 @@
 export const activityCopy = {
   ca: {
+    removeLastSet: "Treure l’últim set",
+    resultStatus: "Estat del resultat",
+    allStatuses: "Tots els estats",
+    pendingYourConfirmation: "Pendent que el confirmis",
     partnerRemoved: "Parella retirada de la reserva",
     partner: "Parella de",
     choosePartner: "Tria una parella",
@@ -19,6 +23,10 @@ export const activityCopy = {
     save: "Desar resultat", saving: "Desant…", saved: "Resultat desat.", history: "Historial de partits disputats", search: "Cerca un jugador o una pista", mode: "Modalitat", all: "Totes", singles: "Individual", doubles: "Dobles", pending: "Pendent de resultat", loading: "Carregant resultats…", error: "No s’han pogut carregar els resultats. Torna a carregar la pàgina.", saveError: "No s’ha pogut desar el resultat. Revisa els sets i torna-ho a provar.", noResults: "No hi ha partits amb aquests filtres.",
   },
   es: {
+    removeLastSet: "Quitar el último set",
+    resultStatus: "Estado del resultado",
+    allStatuses: "Todos los estados",
+    pendingYourConfirmation: "Pendiente de que lo confirmes",
     partnerRemoved: "Pareja retirada de la reserva",
     partner: "Pareja de",
     choosePartner: "Elige una pareja",
@@ -38,6 +46,10 @@ export const activityCopy = {
     save: "Guardar resultado", saving: "Guardando…", saved: "Resultado guardado.", history: "Historial de partidos disputados", search: "Busca un jugador o una pista", mode: "Modalidad", all: "Todas", singles: "Individual", doubles: "Dobles", pending: "Pendiente de resultado", loading: "Cargando resultados…", error: "No se han podido cargar los resultados. Vuelve a cargar la página.", saveError: "No se ha podido guardar el resultado. Revisa los sets e inténtalo de nuevo.", noResults: "No hay partidos con estos filtros.",
   },
   en: {
+    removeLastSet: "Remove last set",
+    resultStatus: "Result status",
+    allStatuses: "All statuses",
+    pendingYourConfirmation: "Waiting for you to confirm",
     partnerRemoved: "Partner removed from the booking",
     partner: "Partner for",
     choosePartner: "Choose a partner",
