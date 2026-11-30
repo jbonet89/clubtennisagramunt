@@ -17,7 +17,9 @@ const guest = (name) => ({ kind: "guest", name });
 async function migrate(suffix) {
   const file = readdirSync(migrations).find((name) => name.endsWith(suffix + ".sql"));
   assert.ok(file, suffix);
-  await db.exec(readFileSync(migrations + "/" + file, "utf8"));
+  const sql = readFileSync(migrations + "/" + file, "utf8");
+  // PGlite has no pg_cron extension. Exercise the scheduled SQL function directly.
+  await db.exec(sql.replace(/\ncreate extension if not exists pg_cron;\nselect cron\.schedule\([^\n]+\);/, ""));
 }
 
 async function signIn(key) {
@@ -38,6 +40,13 @@ async function addBooking({ participants, format = "singles", daysAgo, status = 
 
 const lookup = (bookingId) => db.query("select id from public.my_member_bookings() where id = $1", [bookingId]);
 const read = (bookingId) => db.query("select * from public.member_results where booking_id = $1", [bookingId]);
+const token = "T".repeat(43);
+const origin = "https://club.example";
+const vapidKey = "V".repeat(87);
+const devices = (bookingId, version, credential = token) => db.query(
+  "select endpoint from public.member_result_push_devices($1,$2,$3,$4,$5) order by endpoint",
+  [credential, bookingId, version, origin, vapidKey],
+);
 async function record(bookingId, sets, version = null, partner = null) {
   const { rows: [result] } = await db.query(
     "select *, updated_at::text as version from public.record_member_result($1,$2,$3,$4)",
@@ -75,10 +84,24 @@ try {
   });
   const upcoming = await addBooking({ participants: [member("sample"), member("admin")], daysAgo: -1 });
   const cancelled = await addBooking({ participants: [member("sample"), member("admin")], daysAgo: 6, status: "cancelled" });
-  for (const id of [legacy, invitedMember]) {
+  const expired = await addBooking({ participants: [member("sample"), member("other")], daysAgo: 7 });
+  const oldProposal = await addBooking({ participants: [member("sample"), member("other")], daysAgo: 8 });
+  for (const id of [legacy, invitedMember, oldProposal]) {
     await db.query("insert into public.member_results (booking_id, user_id, sets) values ($1, $2, '[[6,2]]')", [id, ids.sample]);
   }
+  await db.query("update public.member_results set updated_at = now() - interval '25 hours' where booking_id = $1", [oldProposal]);
   await migrate("shared_booking_results");
+  await migrate("web_push_notifications");
+  await migrate("scope_web_push_backend");
+  await migrate("match_result_confirmation");
+  assert.ok((await read(oldProposal)).rows[0].confirmed_at);
+  await db.query("insert into private.web_push_backend_keys values (sha256(convert_to($1, 'UTF8')))", [token]);
+  for (const [key, id] of Object.entries(ids)) {
+    await db.query(`
+      insert into public.web_push_subscriptions (origin, endpoint, user_id, vapid_key, p256dh, auth, locale)
+      values ($1, $2, $3, $4, repeat('K', 87), repeat('A', 22), 'ca')
+    `, [origin, key, id, vapidKey]);
+  }
 
   await signIn("admin");
   assert.equal((await lookup(shared)).rows.length, 1);
@@ -91,38 +114,73 @@ try {
   const proposed = await record(shared, [[6, 3]]);
   assert.equal(proposed.user_id, ids.admin);
   assert.equal(proposed.confirmed_at, null);
+  assert.equal(+new Date(proposed.confirmation_due_at) - +new Date(proposed.updated_at), 86400000);
+  assert.deepEqual((await devices(shared, proposed.version)).rows, [{ endpoint: "sample" }]);
+  assert.equal((await devices(shared, proposed.version, "X".repeat(43))).rows.length, 0);
   await assert.rejects(record(shared, null, proposed.version), { code: "42501" });
   await assert.rejects(record(doubles, [[6, 2]]), { code: "22023" });
   await assert.rejects(record(doubles, [[6, 2]], null, 0), { code: "22023" });
   const doublesProposal = await record(doubles, [[6, 2]], null, 2);
   assert.equal(doublesProposal.partner_index, 2);
+  assert.deepEqual((await devices(doubles, doublesProposal.version)).rows, [{ endpoint: "other" }, { endpoint: "sample" }]);
 
   await signIn("nonPlayerAdmin");
   assert.equal((await db.query("select id from public.bookings where id = $1", [shared])).rows.length, 1);
   assert.equal((await lookup(shared)).rows.length, 0);
   assert.equal((await read(shared)).rows.length, 0);
   await assert.rejects(record(shared, null, proposed.version), { code: "42501" });
+  assert.equal((await devices(shared, proposed.version)).rows.length, 0);
 
   await signIn("other");
   assert.equal((await db.query("select id from public.bookings where id = $1", [invitedMember])).rows.length, 1);
   assert.equal((await read(invitedMember)).rows[0].confirmed_at, null);
-  assert.ok((await record(doubles, null, doublesProposal.version)).confirmed_at);
+  const correctedDoubles = await record(doubles, [[6, 4]], doublesProposal.version, 2);
+  assert.equal(correctedDoubles.reviewer_id, ids.admin);
+  assert.deepEqual((await devices(doubles, correctedDoubles.version)).rows, [{ endpoint: "admin" }]);
+
+  await signIn("sample");
+  await assert.rejects(record(doubles, null, correctedDoubles.version), { code: "42501" });
+  await assert.rejects(record(doubles, [[6, 1]], correctedDoubles.version, 2), { code: "42501" });
 
   await signIn("admin");
+  assert.ok((await record(doubles, null, correctedDoubles.version)).confirmed_at);
   const revised = await record(shared, [[7, 5]], proposed.version);
+  assert.equal((await devices(shared, proposed.version)).rows.length, 0);
   await signIn("sample");
   assert.equal((await lookup(shared)).rows.length, 1);
   assert.ok((await read(legacy)).rows[0].confirmed_at);
   assert.deepEqual((await read(shared)).rows[0].sets, [[7, 5]]);
-  await assert.rejects(record(shared, [[6, 0]], revised.version), { code: "42501" });
   await assert.rejects(record(shared, null, proposed.version), { code: "PT409" });
   await assert.rejects(db.query("update public.member_results set sets = '[[6,0]]' where booking_id = $1", [shared]), { code: "42501" });
-  const confirmed = await record(shared, null, revised.version);
-  assert.ok(confirmed.confirmed_at);
-  assert.deepEqual(confirmed.sets, [[7, 5]]);
+  const correction = await record(shared, [[6, 0]], revised.version);
+  assert.equal(correction.user_id, ids.sample);
+  assert.equal(correction.reviewer_id, ids.admin);
+  assert.equal(+new Date(correction.confirmation_due_at) - +new Date(correction.updated_at), 86400000);
+  assert.deepEqual((await devices(shared, correction.version)).rows, [{ endpoint: "admin" }]);
+  assert.equal((await record(shared, [[6, 0]], correction.version)).version, correction.version);
+  await assert.rejects(record(shared, null, correction.version), { code: "42501" });
   assert.ok((await record(guests, [[6, 4]])).confirmed_at);
+  const expiring = await record(expired, [[6, 4]]);
+
+  await signIn("admin");
+  const confirmed = await record(shared, null, correction.version);
+  assert.ok(confirmed.confirmed_at);
+  assert.deepEqual(confirmed.sets, [[6, 0]]);
+  assert.equal((await devices(shared, correction.version)).rows.length, 0);
 
   await db.exec("reset role");
+  await db.query("update public.member_results set confirmation_due_at = now() - interval '1 second' where booking_id = $1", [expired]);
+  await signIn("other");
+  await assert.rejects(record(expired, [[6, 1]], expiring.version), { code: "PT409" });
+  await assert.rejects(db.query("select private.confirm_expired_member_results()"), { code: "42501" });
+  await db.exec("reset role; select private.confirm_expired_member_results()");
+  const autoConfirmed = (await read(expired)).rows[0];
+  assert.equal(+new Date(autoConfirmed.confirmed_at), +new Date(autoConfirmed.confirmation_due_at));
+  assert.deepEqual(autoConfirmed.sets, [[6, 4]]);
+  assert.equal((await read(invitedMember)).rows[0].confirmed_at, null);
+  await db.exec("select private.confirm_expired_member_results()");
+  assert.deepEqual((await read(expired)).rows[0], autoConfirmed);
+
   await db.query("update public.bookings set participants = participants - 1 where id = $1", [doubles]);
   assert.equal((await read(doubles)).rows[0].partner_index, 1);
   await db.query("update public.bookings set participants = participants - 1 where id = $1", [doubles]);

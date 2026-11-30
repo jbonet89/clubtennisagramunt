@@ -66,3 +66,21 @@ test("the service worker ignores push and click destinations outside the portal"
   assert.equal(worker.calls.notification, null);
   assert.equal(worker.calls.open.length, 0);
 });
+
+test("a match result notification navigates the open portal to that match", async () => {
+  const worker = loadWorker();
+  const match = "/es/socis?section=matches&booking=10000000-0000-4000-8000-000000000001";
+  const url = match + "&revision=1796052600000#match-result";
+  await worker.push({ ...message, url });
+  assert.equal(worker.calls.notification.options.tag, match);
+
+  worker.calls.windows.push({
+    url: origin + match + "&revision=1796052500000#match-result",
+    async navigate(target) {
+      return { async focus() { worker.calls.focused.push(target); } };
+    },
+  });
+  await worker.click(url);
+  assert.deepEqual(worker.calls.focused, [origin + url]);
+  assert.deepEqual(worker.calls.open, []);
+});

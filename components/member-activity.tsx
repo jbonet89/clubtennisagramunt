@@ -16,6 +16,7 @@ type Score = {
   sets: number[][];
   partner_index: number | null;
   confirmed_at: string | null;
+  reviewer_id: string | null;
   updated_at: string;
 };
 type Result = Score & { bookings: Pick<Booking, "user_id" | "participants"> };
@@ -45,14 +46,16 @@ function personalSets(result: Result, userId: string) {
   return onFirstSide ? sets : sets.map(([first, second]) => [second, first]);
 }
 
-export function MemberActivity({ bookings, userId, locale = "ca" }: {
+export function MemberActivity({ bookings, userId, locale = "ca", initialBookingId = "" }: {
   bookings: Booking[];
   userId: string;
   locale?: Locale;
+  initialBookingId?: string;
 }) {
  const t = activityCopy[locale];
  const portal = portalCopy[locale];
- const [chosenBooking,setChosenBooking]=useState("");
+ const [chosenBooking,setChosenBooking]=useState(initialBookingId);
+ const [editingCorrection,setEditingCorrection]=useState(false);
  const [scoreSets,setScoreSets]=useState<string[][]>([["",""],["",""],["",""]]);
  const [partnerIndex,setPartnerIndex]=useState<number | null>(null);
  const [search,setSearch]=useState("");
@@ -76,17 +79,25 @@ export function MemberActivity({ bookings, userId, locale = "ca" }: {
  const people = selected?.participants ?? [];
  const doubles = selected?.match_format === "doubles";
  const shared = people.some(person => person.kind === "member" && person.member_id !== selected?.user_id);
- const canEdit = !existing || (existing.user_id === userId && (!shared || !existing.confirmed_at));
- const canConfirm = existing && existing.user_id !== userId && !existing.confirmed_at &&
-   (!doubles || existing.partner_index !== null);
+ const assignedReviewer = existing?.reviewer_id;
+ const canReview = Boolean(shared && existing && existing.user_id !== userId && !existing.confirmed_at &&
+   (!assignedReviewer || assignedReviewer === userId ||
+    (assignedReviewer !== selected?.user_id && !people.some(person => person.member_id === assignedReviewer))));
+ const canEdit = !existing || (existing.user_id === userId && (!shared || !existing.confirmed_at)) ||
+   (canReview && editingCorrection);
+ const canConfirm = canReview && !editingCorrection && (!doubles || existing?.partner_index != null);
  const firstSide = people.length ? [people[0].name, partnerIndex ? people[partnerIndex]?.name : null].filter(Boolean).join(" / ") : portal.yourScore;
  const secondSide = people.length ? people.slice(1).filter((_, index) => index + 1 !== partnerIndex).map(person => person.name).join(" / ") : portal.rivalScore;
+
+ useEffect(() => {
+   setEditingCorrection(false);
+ }, [selected?.id, existing]);
 
  useEffect(() => {
    const rows = existing?.sets.map(pair => pair.map(String)) ?? [];
    setScoreSets(Array.from({length: Math.max(3, rows.length)}, (_, i) => rows[i] ?? ["",""]));
    setPartnerIndex(existing?.partner_index ?? null);
- }, [selected?.id, existing]);
+ }, [selected?.id, existing, editingCorrection]);
 
  const confirmedResults = results.filter(result => result.confirmed_at);
  const totals=confirmedResults.reduce((a,r)=>{let own=0,other=0;personalSets(r,userId).forEach(([x,y])=>{a.games+=x;a.totalGames+=x+y;if(x>y){own++;a.sets++;}else other++;a.totalSets++;});if(own>other)a.wins++;if(own!==other)a.matches++;return a;},{wins:0,matches:0,games:0,totalGames:0,sets:0,totalSets:0});
@@ -130,7 +141,7 @@ export function MemberActivity({ bookings, userId, locale = "ca" }: {
    {message&&<p className="activity-message" role="status">{message}</p>}
    {loading?<p role="status">{t.loading}</p>:<div className="match-stat-cards">{stats.map(([label,value,total],i)=><section key={label} data-stat={i}><header><h3>{label}</h3>{i===0?<IconTrophy size={17}/>:i===1?<IconBallTennis size={17}/>:<IconChartBar size={17}/>}</header><div className="stat-fraction"><strong>{value}</strong><span>/ {total}</span><small>{total?Math.round(value/total*100):0}%</small></div><meter aria-label={label} min={0} max={total||1} value={value}/></section>)}</div>}
    <p className="activity-note">{t.draws}</p>
-   <section className="result-editor"><header><h3><IconPlus size={20} aria-hidden="true"/>{portal.resultForm}</h3><span>{portal.noCost}</span></header>
+   <section id="match-result" className="result-editor"><header><h3><IconPlus size={20} aria-hidden="true"/>{portal.resultForm}</h3><span>{portal.noCost}</span></header>
    {!eligible.length?<p>{t.noMatches}</p>:<form onSubmit={submit} className="result-form">
      <label className="result-match">{t.match}<select name="booking_id" required value={selected?.id ?? ""} disabled={busy} onChange={e=>setChosenBooking(e.target.value)}>{eligible.map(b=><option key={b.id} value={b.id}>{new Date(b.start_time).toLocaleDateString(locale,{timeZone:"Europe/Madrid"})} · {b.court_name} · {b.players}</option>)}</select></label>
      {doubles && (canEdit || partnerIndex !== null) && (
@@ -152,9 +163,14 @@ export function MemberActivity({ bookings, userId, locale = "ca" }: {
        </fieldset>
      )}
      <div className="result-form-footer">
-       <p>{existing?.confirmed_at && !canEdit ? t.confirmed : canConfirm ? t.review : existing && !canEdit ? t.awaitingTeams : existing && shared ? t.awaitingConfirmation : t.help}</p>
+       <p>{existing?.confirmed_at && !canEdit ? t.confirmed :
+         existing && doubles && existing.partner_index === null ? t.awaitingTeams :
+         canReview ? t.review : existing && shared ? t.awaitingConfirmation : t.help}</p>
+       {canReview && <button type="button" disabled={busy || loading} onClick={() => setEditingCorrection(value => !value)}>
+         {editingCorrection ? t.cancelCorrection : t.correct}
+       </button>}
        {(canEdit || canConfirm) && <button type="submit" disabled={busy || loading || (doubles && partnerIndex === null)}>
-         <IconCheck size={17} aria-hidden="true"/>{busy ? t.saving : canConfirm ? t.confirm : t.save}
+         <IconCheck size={17} aria-hidden="true"/>{busy ? t.saving : canConfirm ? t.confirm : editingCorrection ? t.saveCorrection : t.save}
        </button>}
      </div>
    </form>}

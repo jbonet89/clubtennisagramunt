@@ -1,8 +1,9 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { getMemberSession } from "@/lib/member-server";
 import { sameOrigin } from "@/lib/api";
+import { notifyMatchResultReviewers } from "@/lib/web-push-server";
 
-const resultColumns = "booking_id,user_id,sets,partner_index,confirmed_at,updated_at";
+const resultColumns = "booking_id,user_id,sets,partner_index,confirmed_at,updated_at,confirmation_due_at,reviewer_id";
 const reply = (value: unknown, status = 200) =>
   Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -16,7 +17,15 @@ export async function GET() {
   ]);
   if (results.error || details.error)
     return reply({ error: "No s’han pogut carregar les dades" }, 503);
-  return reply({ results: results.data, profile: details.data });
+  const now = Date.now();
+  return reply({
+    results: results.data.map(result =>
+      !result.confirmed_at && result.confirmation_due_at && Date.parse(result.confirmation_due_at) <= now
+        ? { ...result, confirmed_at: result.confirmation_due_at }
+        : result,
+    ),
+    profile: details.data,
+  });
 }
 
 export async function POST(request: NextRequest) {
@@ -54,6 +63,10 @@ export async function POST(request: NextRequest) {
     if (error?.code === "PT409") return reply({ error: "RESULT_CHANGED" }, 409);
     if (error?.code === "42501") return reply({ error: "Accés restringit" }, 403);
     if (error) return reply({ error: "No s’ha pogut desar el resultat" }, 400);
+    if (!confirming && !data.confirmed_at && data.updated_at !== input.updated_at) {
+      const origin = new URL(request.headers.get("origin")!).origin;
+      after(() => notifyMatchResultReviewers(supabase, origin, data.booking_id, data.updated_at));
+    }
     return reply({ result: data });
   } catch {
     return reply({ error: "Dades incorrectes" }, 400);

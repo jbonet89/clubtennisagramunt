@@ -25,13 +25,13 @@ export default async function MemberPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ section?: string; tab?: string; from?: string }>;
+  searchParams: Promise<{ section?: string; tab?: string; from?: string; booking?: string }>;
 }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   const { supabase, profile } = await getMemberSession();
   if (!profile) redirect(`/${locale}/acces`);
-  const { section: requested, tab, from } = await searchParams;
+  const { section: requested, tab, from, booking } = await searchParams;
   const active =
     profile.member_active && ["member", "admin"].includes(profile.role);
   const isAdmin = profile.role === "admin" && profile.member_active;
@@ -122,6 +122,7 @@ export default async function MemberPage({
     >
       <BookingDashboard
         section={section}
+        resultBookingId={section === "matches" && typeof booking === "string" ? booking : undefined}
         accountTab={accountTab}
         administration={administration}
         locale={locale}

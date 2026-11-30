@@ -15,6 +15,8 @@ export const pushCopy = {
     sending: "Enviant…",
     testTitle: "Club Tennis Agramunt",
     testBody: "Aquesta és una notificació de prova del portal.",
+    resultTitle: "Revisa el resultat del partit",
+    resultBody: "Tens 24 hores per confirmar o corregir el marcador.",
     result: (accepted: number, failed: number, expired: number) =>
       `Acceptades pel servei push: ${accepted}. Fallides: ${failed}. Caducades: ${expired}.`,
     errors: {
@@ -44,6 +46,8 @@ export const pushCopy = {
     sending: "Enviando…",
     testTitle: "Club Tennis Agramunt",
     testBody: "Esta es una notificación de prueba del portal.",
+    resultTitle: "Revisa el resultado del partido",
+    resultBody: "Tienes 24 horas para confirmar o corregir el marcador.",
     result: (accepted: number, failed: number, expired: number) =>
       `Aceptadas por el servicio push: ${accepted}. Fallidas: ${failed}. Caducadas: ${expired}.`,
     errors: {
@@ -73,6 +77,8 @@ export const pushCopy = {
     sending: "Sending…",
     testTitle: "Club Tennis Agramunt",
     testBody: "This is a test notification from the portal.",
+    resultTitle: "Review your match result",
+    resultBody: "You have 24 hours to confirm or correct the score.",
     result: (accepted: number, failed: number, expired: number) =>
       `Accepted by the push service: ${accepted}. Failed: ${failed}. Expired: ${expired}.`,
     errors: {

@@ -3,6 +3,7 @@ const connectionNotice = {
   es: ["Sin conexión", "Conéctate a Internet para acceder al área de socios."],
   en: ["You’re offline", "Connect to the internet to access the member area."],
 };
+const memberNotificationPath = /^\/(ca|es|en)\/socis(?:\?section=matches&booking=[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}&revision=\d+#match-result)?$/i;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -21,11 +22,12 @@ self.addEventListener("push", (event) => {
   }
   if (typeof message?.title !== "string" || typeof message.body !== "string" ||
       typeof message.url !== "string" ||
-      !/^\/(ca|es|en)\/socis$/.test(message.url)) return;
+      !memberNotificationPath.test(message.url)) return;
 
   event.waitUntil(self.registration.showNotification(message.title, {
     body: message.body,
     icon: "/pwa/cta-192.png",
+    ...(message.url.includes("?") ? { tag: message.url.split("&revision=")[0] } : {}),
     data: { url: message.url },
   }));
 });
@@ -33,13 +35,17 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const path = event.notification.data?.url;
-  if (typeof path !== "string" || !/^\/(ca|es|en)\/socis$/.test(path)) return;
+  if (typeof path !== "string" || !memberNotificationPath.test(path)) return;
   const target = new URL(path, self.location.origin);
 
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const existing = windows.find((client) => new URL(client.url).pathname === target.pathname);
-    if (existing) return existing.focus();
+    if (existing) {
+      if (!target.search || existing.url === target.href) return existing.focus();
+      const navigated = await existing.navigate(target.href).catch(() => null);
+      if (navigated) return navigated.focus();
+    }
 
     return self.clients.openWindow(target.href);
   })());

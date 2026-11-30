@@ -1,7 +1,10 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createECDH } from "node:crypto";
+import webPush from "web-push";
+import { getLocale } from "@/lib/api";
 import type { Profile } from "@/lib/bookings";
+import { pushCopy } from "@/messages/push";
 
 const testOperator = "jaumebonetmartin@gmail.com";
 
@@ -64,4 +67,43 @@ export function pushKeys(input: unknown) {
   const { p256dh, auth } = input as Record<string, unknown>;
   if (decodeKey(p256dh, 65)?.[0] !== 4 || !decodeKey(auth, 16)) return null;
   return { p256dh: p256dh as string, auth: auth as string };
+}
+
+export async function notifyMatchResultReviewers(
+  supabase: SupabaseClient, origin: string, bookingId: string, version: string,
+) {
+  const config = webPushConfig();
+  if (!config) return;
+
+  const { data: devices, error } = await supabase.rpc("member_result_push_devices", {
+    p_token: config.databaseToken,
+    p_booking_id: bookingId,
+    p_version: version,
+    p_origin: origin,
+    p_vapid_key: config.vapidDetails.publicKey,
+  });
+  if (error) {
+    console.error("Could not load match result push subscriptions", error.code);
+    return;
+  }
+
+  const deliveries = await Promise.allSettled(
+    (devices as { endpoint: string; p256dh: string; auth: string; locale: string }[]).map(async (device) => {
+      const endpoint = pushEndpoint(device.endpoint);
+      if (!endpoint) return;
+      const locale = getLocale(device.locale);
+      const { resultTitle, resultBody } = pushCopy[locale];
+      await webPush.sendNotification(
+        { endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
+        JSON.stringify({
+          title: resultTitle,
+          body: resultBody,
+          url: `/${locale}/socis?section=matches&booking=${bookingId}&revision=${Date.parse(version)}#match-result`,
+        }),
+        { vapidDetails: config.vapidDetails, TTL: 24 * 60 * 60, timeout: 5000 },
+      );
+    }),
+  );
+  const failed = deliveries.filter(delivery => delivery.status === "rejected").length;
+  if (failed) console.error("Match result push delivery failed", { failed });
 }

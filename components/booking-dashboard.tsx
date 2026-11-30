@@ -51,6 +51,7 @@ import type { MembershipData } from "./membership-data";
 
 export function BookingDashboard({
   section,
+  resultBookingId,
   accountTab,
   administration,
   locale,
@@ -64,6 +65,7 @@ export function BookingDashboard({
   membership,
 }: {
   section: "reserve" | "bookings" | "members" | "account" | "matches" | "administration";
+  resultBookingId?: string;
   accountTab?: AccountTab;
   administration?: { tab: AdminTab; returnSection: MemberReturnSection };
   locale: Locale;
@@ -384,7 +386,7 @@ export function BookingDashboard({
         </h1>}
         {section === "reserve" && !confirmation && <p className="portal-intro">{portal.hello}, {profile.full_name}</p>}
         {section === "matches" && active && (
-          <MemberActivity bookings={bookings} userId={profile.id} locale={locale} />
+          <MemberActivity key={resultBookingId} bookings={bookings} userId={profile.id} locale={locale} initialBookingId={resultBookingId} />
         )}
         {section === "account" && !active && membership && (
           <><MembershipOnboarding locale={locale} initial={membership} profile={profile}/><div className="enrolment-account-actions"><Button variant="outline" onClick={logout} disabled={Boolean(busy)}><LogOut size={15} aria-hidden="true"/>{copy.logout}</Button></div></>
