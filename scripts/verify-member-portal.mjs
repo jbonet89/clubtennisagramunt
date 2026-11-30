@@ -61,7 +61,30 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     await page.route("**/api/admin",route=>route.fulfill({json:{sections:[{id:"resum",enabled:true},{id:"convidats",enabled:true}],convidats:[{name:"Marta Rius",appearances:3,last_played:"2026-10-30T08:00:00Z"}]}}));
     await page.route("**/api/activity",route=>route.fulfill({json:{results:[{booking_id:"historical",sets:[[6,4],[6,3]]}]}}));
     await page.goto(url);
-    await page.locator(".next-match-new").click();
+    const nextMatch = page.getByRole("region", { name: "El teu proper partit" });
+    const newBooking = "Nova reserva";
+    const shareLabel = "Compartir al grup de WhatsApp";
+    const calendarLabel = "Afegir al calendari";
+    const settingsLabel = "Configura les notificacions";
+    async function checkBookingActions(card, interval) {
+      const shareHref = await card.getByRole("link", { name: shareLabel }).getAttribute("href");
+      if (!new URL(shareHref).searchParams.get("text").includes(interval)) {
+        throw Error("The WhatsApp link must contain the displayed booking interval");
+      }
+      const download = page.waitForEvent("download");
+      await card.getByRole("button", { name: calendarLabel }).click();
+      if ((await download).suggestedFilename() !== "reserva-cta.ics") {
+        throw Error("The booking must download a calendar reminder");
+      }
+      const settings = await card.getByRole("link", { name: settingsLabel }).getAttribute("href");
+      if (settings !== "/ca/socis?section=account&tab=notifications" ||
+          !(await card.textContent()).includes("30 o 60 min")) {
+        throw Error("The booking must show the reminder timing and link to notification settings");
+      }
+    }
+    await checkBookingActions(nextMatch, "18:30 - 19:30 h");
+    await page.screenshot({path:`artifacts/portal/next-match-${name}.png`});
+    await nextMatch.getByRole("button", { name: newBooking, exact: true }).click();
     const tomorrow = DateTime.now().setZone("Europe/Madrid").setLocale("ca").plus({days:1});
     const quickDays = page.getByRole("group", { name: "Data de joc" });
     const moreDays = quickDays.getByRole("button", { name: /^Altres dates/ });
@@ -213,12 +236,10 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     for (const value of ["Pista 3", "08:30 - 10:00 h", "Anna Soler", "Joan Puig", "Marta Rius", "Pau Vila"]) {
       if (!receiptText.includes(value)) throw Error(`Booking confirmation is missing ${value}`);
     }
-    const share = receipt.getByRole("link", {name: "Compartir al grup de WhatsApp"});
-    const shareText = new URL(await share.getAttribute("href")).searchParams.get("text");
-    if (!shareText.includes("08:30 - 10:00 h")) throw Error("The WhatsApp link must contain the confirmed interval");
+    await checkBookingActions(receipt, "08:30 - 10:00 h");
     if(submitted.matchFormat!=="doubles" || submitted.participants.filter(p=>p.kind==='guest').length!==2 || !submitted.participants[0].member_id) throw Error('Wrong participant payload');
     await page.screenshot({path:`artifacts/portal/confirmation-${name}.png`});
-    await receipt.getByRole("button", {name: "Fer una nova reserva"}).click();
+    await receipt.getByRole("button", {name: newBooking, exact: true}).click();
     await submit.waitFor();
     if (await receipt.isVisible() || await submit.isEnabled()) throw Error("New booking must return to a fresh form");
     if (!await page.locator("#new-booking-title").evaluate(el => document.activeElement === el)) throw Error("New booking must restore focus to the form view");
@@ -263,9 +284,9 @@ export default async function Preview({searchParams}:{searchParams:Promise<{sect
     }
     if (name === "mobile") {
       await page.setViewportSize({ width: 320, height: 700 });
-      for (const [lang, title] of [["es", "Participantes"], ["en", "Participants"]]) {
+      for (const [lang, title, action] of [["es", "Participantes", "Nueva reserva"], ["en", "Participants", "New booking"]]) {
         await page.goto(url + "?lang=" + lang);
-        await page.locator(".next-match-new").click();
+        await page.getByRole("button", {name: action, exact: true}).click();
         const narrowRoster = page.getByRole("region", { name: title });
         await narrowRoster.waitFor();
         const overflow = await narrowRoster.evaluate(el => el.scrollWidth > el.clientWidth);

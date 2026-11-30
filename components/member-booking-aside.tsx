@@ -1,14 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { IconArrowUpRight, IconCalendarEvent, IconCheck, IconKey, IconLeaf, IconPlus, IconUsers } from "@tabler/icons-react";
-import { Link } from "@/i18n/navigation";
+import { IconCalendarEvent, IconCheck, IconKey, IconLeaf, IconUsers } from "@tabler/icons-react";
 import { formatBooking, formatCourtName, type Booking } from "@/lib/bookings";
 import { portalCopy } from "@/messages/portal";
 import type { Locale } from "@/i18n/routing";
 import type { MemberCopy } from "@/messages/members";
-import { CalendarReminder } from "./member-activity";
-import { Button } from "./ui/button";
+import { BookingActions } from "./booking-actions";
 
 export function NextMatch({
   booking,
@@ -37,15 +35,7 @@ export function NextMatch({
         <p className="next-match-court">{formatCourtName(booking.court_name, locale)}</p>
         <p className="next-match-players"><IconUsers size={15} aria-hidden="true" />{booking.players}</p>
       </div>
-      {onNewBooking && (
-        <Button className="next-match-new" onClick={onNewBooking}>
-          <IconPlus size={18} aria-hidden="true" />{t.newBooking}
-        </Button>
-      )}
-      <div className="next-match-actions">
-        <CalendarReminder booking={booking} userId={userId} />
-        <Link href="/socis?section=bookings">{t.view}<IconArrowUpRight size={15} aria-hidden="true" /></Link>
-      </div>
+      <BookingActions booking={booking} locale={locale} userId={userId} copy={copy} onNewBooking={onNewBooking} />
     </section>
   );
 }

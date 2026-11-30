@@ -436,11 +436,11 @@ export function BookingReminders({ bookings, userId, locale }: {
 export function CalendarReminder({
   booking,
   userId,
-  outlined = false,
+  label,
 }: {
   booking: Booking;
   userId: string;
-  outlined?: boolean;
+  label: string;
 }) {
   function downloadReminder() {
     const minutes = Number(localStorage.getItem("cta-reminder-" + userId) ?? 30);
@@ -477,11 +477,11 @@ export function CalendarReminder({
   return (
     <button
       type="button"
-      className={outlined ? buttonVariants({ variant: "outline", size: "sm" }) : "text-link"}
+      className={buttonVariants({ variant: "outline", size: "sm" })}
       onClick={downloadReminder}
     >
-      {outlined && <IconCalendar size={17} aria-hidden="true" />}
-      Afegir al calendari amb recordatori
+      <IconCalendar size={17} aria-hidden="true" />
+      {label}
     </button>
   );
 }

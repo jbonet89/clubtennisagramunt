@@ -1,9 +1,10 @@
 "use client";
 
-import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconArrowUpRight, IconSettings, IconX } from "@tabler/icons-react";
+import { IconBallTennis as RacketIcon, IconClock, IconCalendarEvent, IconSettings, IconX } from "@tabler/icons-react";
 import { MemberAccount } from "./member-account";
 import type { AccountTab } from "@/messages/account";
 import { BookingCalendar } from "./booking-calendar";
+import { BookingActions } from "./booking-actions";
 import { MemberPush } from "./member-push";
 import { removePushOnLogout } from "@/lib/web-push-browser";
 import { BookingTimePicker } from "./booking-time-picker";
@@ -17,7 +18,7 @@ import { bookingMembershipCopy } from "@/messages/booking-membership";
 import { membershipCopy } from "@/messages/membership";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DateTime } from "luxon";
-import { IconCalendar as CalendarDays, IconCheck as Check, IconCopy as Copy, IconLogout as LogOut, IconBrandWhatsapp as MessageCircle, IconPlus as Plus, IconRefresh as RefreshCw, IconUsers as Users, IconUser as UserRound } from "@tabler/icons-react";
+import { IconCalendar as CalendarDays, IconCheck as Check, IconLogout as LogOut, IconBrandWhatsapp as MessageCircle, IconPlus as Plus, IconRefresh as RefreshCw, IconUsers as Users, IconUser as UserRound } from "@tabler/icons-react";
 import { adminPortalHref, getMemberReturn, type AdminTab, type MemberReturnSection } from "@/lib/admin";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -133,7 +134,6 @@ export function BookingDashboard({
   const [formRequested, setFormRequested] = useState(false);
   const bookingHeading = useRef<HTMLHeadingElement>(null);
   const returningToForm = useRef(false);
-  const [copyStatus, setCopyStatus] = useState("");
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
 
   const now = DateTime.now().toMillis();
@@ -224,7 +224,6 @@ export function BookingDashboard({
       : booking.status === "cancelled" ||
         DateTime.fromISO(booking.start_time).toMillis() <= now,
   );
-  const whatsapp = confirmation ? getWhatsAppMessage(confirmation, locale) : null;
   const confirmedWhen = confirmation ? formatBooking(confirmation, locale) : null;
 
   function startNewBooking() {
@@ -243,7 +242,6 @@ export function BookingDashboard({
     setRefresh((value) => value + 1);
     setError("");
     setBookingError("");
-    setCopyStatus("");
     setConfirmation(null);
   }
 
@@ -435,7 +433,7 @@ export function BookingDashboard({
             {error}
           </p>
         ) : null}
-        {section === "reserve" && confirmation && whatsapp && confirmedWhen ? (
+        {section === "reserve" && confirmation && confirmedWhen ? (
           <section
             className="booking-confirmation"
             data-testid="booking-confirmation"
@@ -455,48 +453,13 @@ export function BookingDashboard({
               </p>
               <p className="confirmation-price">{copy.free}</p>
             </div>
-            <div className="share-actions">
-              <a
-                className={buttonVariants({ variant: "default" })}
-                href={whatsapp.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <MessageCircle size={18} aria-hidden="true" />
-                {copy.share}
-              </a>
-              <Button variant="outline" onClick={startNewBooking}>
-                <Plus size={18} aria-hidden="true" />
-                {copy.bookAgain}
-              </Button>
-            </div>
-            <div className="confirmation-share-tools">
-              <button
-                type="button"
-                className="confirmation-copy"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(whatsapp.text);
-                    setCopyStatus(copy.copied);
-                  } catch {
-                    setCopyStatus(copy.copyFailed);
-                  }
-                }}
-              >
-                <Copy size={16} aria-hidden="true" />
-                {copy.copy}
-              </button>
-              <details>
-                <summary>{copy.whatsappText}</summary>
-                <textarea
-                  aria-label={copy.whatsappText}
-                  readOnly
-                  value={whatsapp.text}
-                  rows={6}
-                />
-              </details>
-            </div>
-            <p className="confirmation-copy-status" role="status">{copyStatus}</p>
+            <BookingActions
+              booking={confirmation}
+              locale={locale}
+              userId={profile.id}
+              copy={copy}
+              onNewBooking={startNewBooking}
+            />
           </section>
         ) : null}
         {active && section === "reserve" && !confirmation ? (
@@ -721,7 +684,7 @@ export function BookingDashboard({
                           <CalendarReminder
                             booking={booking}
                             userId={profile.id}
-                            outlined
+                              label={copy.addToCalendarWithReminder}
                           />
                           <a
                             className={buttonVariants({ variant: "outline", size: "sm" })}

@@ -140,14 +140,12 @@
 .confirmation-summary .confirmation-players{display:flex;align-items:flex-start;gap:7px;margin-top:12px}
 .confirmation-players svg{flex:none;margin-top:2px}
 .confirmation-summary .confirmation-price{margin-top:4px}
-.share-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
-.share-actions>a,.share-actions>button{min-height:44px;height:auto;padding:10px 14px;border-radius:7px;font-size:13px;white-space:normal;text-align:center}
-.confirmation-share-tools{color:#444655;font-size:12px}
-.confirmation-copy{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#001f9d;cursor:pointer}
-.confirmation-share-tools summary{width:fit-content;min-height:44px;padding-block:12px;cursor:pointer}
-.confirmation-share-tools textarea{margin:0 0 8px;resize:vertical}
-.confirmation-copy-status{margin:0;font-size:12px}
-@media(max-width:520px){.member-app .confirmation-heading{font-size:22px}.share-actions{display:grid}}
+.booking-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.booking-actions :is(a,button){min-height:44px;height:auto;padding:10px 14px;border-radius:7px;font-size:13px;white-space:normal;text-align:center}
+.booking-actions svg{flex:none}
+.booking-reminder-help{max-width:65ch;margin:14px 0 0;color:#444655;font-size:13px;line-height:1.55}
+.booking-reminder-help a{color:#001f9d;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:520px){.member-app .confirmation-heading{font-size:22px}.booking-actions{display:grid}}
 
 .reserve-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start}
 .reserve-primary{min-width:0;display:grid;gap:24px}
@@ -471,33 +469,6 @@
   flex: none;
   align-self: center;
 }
-.member-app .next-match .next-match-new {
-  min-height: 48px;
-  height: auto;
-  margin-top: 16px;
-  padding: 10px 18px;
-  border-radius: 7px;
-  white-space: normal;
-}
-.next-match-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-  margin-top: 8px;
-}
-.next-match-actions :is(button, a) {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  border: 0;
-  padding: 7px 0;
-  color: #001f9d;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-}
-.next-match-actions :is(button, a):hover { text-decoration: underline; }
 #new-booking-title { scroll-margin-top: 20px; }
 #new-booking-title:focus-visible {
   outline: 2px solid #001f9d;
@@ -522,7 +493,6 @@
     grid-template-areas: "match" "form";
   }
   .reserve-layout[data-has-next-match="false"] { grid-template-areas: "form"; }
-  .member-app .next-match .next-match-new { width: 100%; }
 }
 .portal-rules ul{display:grid;gap:14px;list-style:none;padding:0;margin:18px 0 0}
 .portal-rules li{display:flex;align-items:start;gap:9px;font-size:11px;line-height:1.7;color:#444655}
