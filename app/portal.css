@@ -165,10 +165,19 @@
 .reserve-layout .court-options button{min-height:112px;padding:14px 12px;border-radius:8px;gap:8px}
 .reserve-layout .court-options button>span:first-child{font-size:11px}
 .reserve-layout .court-options strong{font-size:17px;line-height:1.15;max-width:9ch}
+.reserve-layout .court-number {
+  align-self: flex-end;
+  margin-top: auto;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(18px, 3vw, 32px);
+  font-weight: 600;
+  line-height: 1;
+  opacity: .24;
+  white-space: nowrap;
+}
 .reserve-layout .court-options button[aria-pressed=true]{background:#a23e18;color:#fff}
 .reserve-layout .court-options button[data-surface=hardcourt][aria-pressed=true],.reserve-layout .court-options button[data-surface=quick][aria-pressed=true]{background:#001f9d;color:#fff}
 .reserve-layout .court-options button:not(:disabled):hover{outline:2px solid #757686;outline-offset:2px}
-.reserve-layout .court-options small{font-size:38px;bottom:2px}
 .booking-date-duration{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:20px;align-items:start}
 .reserve-layout .quick-days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:0}
 .reserve-layout .quick-days>button{display:grid;place-content:center;justify-items:center;min-height:62px;max-width:none;padding:8px 3px;border-radius:6px;gap:3px;text-align:center}

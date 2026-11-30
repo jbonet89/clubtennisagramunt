@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { IconArrowUpRight, IconCalendarEvent, IconCheck, IconKey, IconLeaf, IconPlus, IconUsers } from "@tabler/icons-react";
 import { Link } from "@/i18n/navigation";
-import { formatBooking, type Booking } from "@/lib/bookings";
+import { formatBooking, formatCourtName, type Booking } from "@/lib/bookings";
 import { portalCopy } from "@/messages/portal";
 import type { Locale } from "@/i18n/routing";
 import type { MemberCopy } from "@/messages/members";
@@ -34,7 +34,7 @@ export function NextMatch({
       <div className="next-match-detail">
         <p className="next-match-time">{time}</p>
         <p>{date}</p>
-        <p className="next-match-court">{booking.court_name}</p>
+        <p className="next-match-court">{formatCourtName(booking.court_name, locale)}</p>
         <p className="next-match-players"><IconUsers size={15} aria-hidden="true" />{booking.players}</p>
       </div>
       {onNewBooking && (

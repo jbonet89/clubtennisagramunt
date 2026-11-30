@@ -26,6 +26,8 @@ import {
   CLUB_ZONE,
   clubToday,
   formatBooking,
+  formatCourtName,
+  getCourtLabels,
   getBookingTimeSlots,
   getWhatsAppMessage,
   isParticipantReady,
@@ -215,7 +217,7 @@ export function BookingDashboard({
   };
   const fullDate = (date: DateTime) =>
     date.toLocaleString({ weekday: "long", day: "numeric", month: "long" });
-  const shown = bookings.filter(b => (!historyFormat || b.match_format===historyFormat) && `${b.court_name} ${b.players}`.toLocaleLowerCase(locale).includes(historySearch.toLocaleLowerCase(locale))).filter((booking) =>
+  const shown = bookings.filter(b => (!historyFormat || b.match_format===historyFormat) && `${formatCourtName(b.court_name, locale)} ${b.court_name} ${b.players}`.toLocaleLowerCase(locale).includes(historySearch.toLocaleLowerCase(locale))).filter((booking) =>
     tab === "upcoming"
       ? booking.status === "confirmed" &&
         DateTime.fromISO(booking.start_time).toMillis() > now
@@ -444,7 +446,7 @@ export function BookingDashboard({
               {copy.bookingSuccess}
             </h1>
             <div className="confirmation-summary">
-              <h2>{confirmation.court_name}</h2>
+              <h2>{formatCourtName(confirmation.court_name, locale)}</h2>
               <p className="confirmation-time">{confirmedWhen.time}</p>
               <p>{confirmedWhen.date}</p>
               <p className="confirmation-players">
@@ -532,7 +534,29 @@ export function BookingDashboard({
             </div>
             <form onSubmit={book} className="booking-form" aria-busy={busy === "booking"}>
               <fieldset disabled={!ready || Boolean(busy)}>
-                <div className="booking-step"><h3>{portal.court}</h3><div className="court-options" role="group" aria-label={copy.court}>{courts.map((court,i)=><button key={court.id} type="button" data-surface={court.surface} disabled={court.status!=="active"} aria-pressed={courtId===court.id} onClick={() => selectCourt(court.id)}><span>{court.name}</span><strong>{court.surface==="clay"?"Terra batida":"Quick"}</strong><span className="court-lines" aria-hidden="true"/><small>{String(i+1).padStart(2,"0")}</small></button>)}</div></div>
+                <div className="booking-step">
+                  <h3>{portal.court}</h3>
+                  <div className="court-options" role="group" aria-label={copy.court}>
+                    {courts.map((court) => {
+                      const { name, surface, decorativeLabel } = getCourtLabels(court, locale);
+                      return (
+                        <button
+                          key={court.id}
+                          type="button"
+                          data-surface={court.surface}
+                          disabled={court.status !== "active"}
+                          aria-pressed={courtId === court.id}
+                          onClick={() => selectCourt(court.id)}
+                        >
+                          <span>{name}</span>
+                          <strong>{surface}</strong>
+                          <span className="court-lines" aria-hidden="true" />
+                          {decorativeLabel && <small className="court-number" aria-hidden="true">{decorativeLabel}</small>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <div className="booking-date-duration">
                   <div className="booking-step">
                     <h3 id="booking-date-heading">{portal.date}</h3>
@@ -686,7 +710,7 @@ export function BookingDashboard({
                             ? copy.confirmed
                             : copy.cancelled}
                         </span>
-                        <h3>{booking.court_name}</h3>
+                        <h3>{formatCourtName(booking.court_name, locale)}</h3>
                         <p>{formatted.date}</p>
                         <strong>{formatted.time}</strong>
                         <p>{booking.players}</p><p>{booking.match_format ? t[booking.match_format] : ""}{booking.participants?.some(p=>p.kind==="guest") ? ` · ${t.guest}` : ""}</p>

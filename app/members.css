@@ -425,7 +425,6 @@
 .court-options button[aria-pressed=true] {background:#a23e18;color:white;}
 .court-options button:disabled {opacity:.5;cursor:not-allowed;}
 .court-options strong {font-size:19px;z-index:1;}
-.court-options small {position:absolute;right:12px;bottom:4px;font-size:46px;opacity:.18;}
 .court-lines {position:absolute;width:65px;height:96px;border:1px solid currentColor;right:10px;top:38px;opacity:.15;transform:rotate(20deg);}
 .court-lines:before,.court-lines:after {content:"";position:absolute;inset:12px 8px;border:1px solid currentColor;}
 .court-lines:after {inset:46px 0 auto;border-width:1px 0 0;}
@@ -452,7 +451,7 @@
 .match-history strong {font-variant-numeric:tabular-nums;}
 .member-admin-shortcut {display:flex;align-items:center;justify-content:flex-end;gap:6px;}
 @media(max-width:900px){.member-workspace{grid-template-columns:180px minmax(0,1fr);gap:24px}.court-options{gap:8px}.court-options button{padding:12px}.member-activity .member-statistics{grid-template-columns:1fr;}}
-@media(max-width:760px){.member-workspace{display:block}.member-navigation a{font-size:10px;padding:6px 2px}.member-navigation a[aria-current=page]{background:#dee0ff;color:#001f9d}.member-content .member-booking-section,.member-content .member-reservations,.member-activity{padding:20px 16px}.court-options{grid-template-columns:repeat(3,minmax(0,1fr))}.court-options button{min-height:116px;padding:12px 8px;gap:8px;font-size:11px}.court-options strong{font-size:14px}.court-options small{font-size:32px}.history-filters{grid-template-columns:1fr}.booking-fields{grid-template-columns:1fr 1fr}.match-history article{grid-template-columns:1fr}.member-main{padding-inline:16px}.member-topbar-links{gap:10px}}
+@media(max-width:760px){.member-workspace{display:block}.member-navigation a{font-size:10px;padding:6px 2px}.member-navigation a[aria-current=page]{background:#dee0ff;color:#001f9d}.member-content .member-booking-section,.member-content .member-reservations,.member-activity{padding:20px 16px}.court-options{grid-template-columns:repeat(3,minmax(0,1fr))}.court-options button{min-height:116px;padding:12px 8px;gap:8px;font-size:11px}.court-options strong{font-size:14px}.history-filters{grid-template-columns:1fr}.booking-fields{grid-template-columns:1fr 1fr}.match-history article{grid-template-columns:1fr}.member-main{padding-inline:16px}.member-topbar-links{gap:10px}}
 @media(prefers-reduced-motion:reduce){.member-app *{scroll-behavior:auto;transition:none;animation:none}}
 @font-face {font-family:'Space Grotesk';src:url('/fonts/space-grotesk.ttf') format('truetype');font-weight:300 700;font-display:swap;}
 @font-face {font-family:'Plus Jakarta Sans';src:url('/fonts/plus-jakarta-sans.ttf') format('truetype');font-weight:200 800;font-display:swap;}

@@ -9,7 +9,7 @@ import { activityCopy } from "@/messages/activity";
 import { accountCopy } from "@/messages/account";
 import { bookingReminderTag, claimBookingReminder } from "@/lib/booking-reminders";
 import type { Locale } from "@/i18n/routing";
-import type {Booking} from "@/lib/bookings";
+import { formatCourtName, type Booking } from "@/lib/bookings";
 type Score = {
   booking_id: string;
   user_id: string;
@@ -73,7 +73,7 @@ export function MemberActivity({ bookings, userId, locale = "ca", initialBooking
    return () => controller.abort();
  },[t]);
  const eligible=bookings.filter(b=>b.status==="confirmed"&&new Date(b.end_time).getTime()<=Date.now());
- const shown=eligible.filter(b=>(!format||b.match_format===format)&&`${b.players} ${b.court_name}`.toLocaleLowerCase(locale).includes(search.toLocaleLowerCase(locale)));
+ const shown=eligible.filter(b=>(!format||b.match_format===format)&&`${b.players} ${formatCourtName(b.court_name, locale)} ${b.court_name}`.toLocaleLowerCase(locale).includes(search.toLocaleLowerCase(locale)));
  const selected = eligible.find(booking => booking.id === chosenBooking) ?? eligible[0];
  const existing = results.find(result => result.booking_id === selected?.id);
  const people = selected?.participants ?? [];
@@ -143,7 +143,7 @@ export function MemberActivity({ bookings, userId, locale = "ca", initialBooking
    <p className="activity-note">{t.draws}</p>
    <section id="match-result" className="result-editor"><header><h3><IconPlus size={20} aria-hidden="true"/>{portal.resultForm}</h3><span>{portal.noCost}</span></header>
    {!eligible.length?<p>{t.noMatches}</p>:<form onSubmit={submit} className="result-form">
-     <label className="result-match">{t.match}<select name="booking_id" required value={selected?.id ?? ""} disabled={busy} onChange={e=>setChosenBooking(e.target.value)}>{eligible.map(b=><option key={b.id} value={b.id}>{new Date(b.start_time).toLocaleDateString(locale,{timeZone:"Europe/Madrid"})} · {b.court_name} · {b.players}</option>)}</select></label>
+     <label className="result-match">{t.match}<select name="booking_id" required value={selected?.id ?? ""} disabled={busy} onChange={e=>setChosenBooking(e.target.value)}>{eligible.map(b=><option key={b.id} value={b.id}>{new Date(b.start_time).toLocaleDateString(locale,{timeZone:"Europe/Madrid"})} · {formatCourtName(b.court_name, locale)} · {b.players}</option>)}</select></label>
      {doubles && (canEdit || partnerIndex !== null) && (
        <label className="result-match">{t.partner} · {people[0]?.name}
          <select required value={partnerIndex ?? ""} disabled={!canEdit || busy || loading}
@@ -177,11 +177,11 @@ export function MemberActivity({ bookings, userId, locale = "ca", initialBooking
    </section>
    <section className="result-history"><header><h3>{t.history}</h3><span>{eligible.length}</span></header>
    <div className="history-filters"><label>{t.search}<input type="search" value={search} onChange={e=>setSearch(e.target.value)}/></label><label>{t.mode}<select value={format} onChange={e=>setFormat(e.target.value)}><option value="">{t.all}</option><option value="singles">{t.singles}</option><option value="doubles">{t.doubles}</option></select></label></div>
-   <div className="match-history">{shown.map(b=>{const r=results.find(r=>r.booking_id===b.id);const state=r?.confirmed_at?outcome(r):"pending";const date=new Date(b.start_time);return <article key={b.id}><time className="match-date" dateTime={b.start_time}><span>{date.toLocaleDateString(locale,{month:"short",timeZone:"Europe/Madrid"})}</span><strong>{date.toLocaleDateString(locale,{day:"2-digit",timeZone:"Europe/Madrid"})}</strong></time><div className="match-info"><h4>{b.players}</h4><p>{b.court_name}{b.match_format?` · ${t[b.match_format]}`:""}</p><span>{date.toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"})}</span></div><div className="match-score" aria-label={t.score}>{(r ? (b.match_format === "doubles" && r.partner_index === null ? r.sets : personalSets(r,userId)) : []).map((pair,i)=><span key={i}><strong>{pair[0]}</strong><span>{pair[1]}</span></span>)}</div><div className="match-result"><span data-outcome={state}>{loading?t.loading:state !== "pending" ? portal[state] : r ? t.awaitingConfirmation : t.pending}</span><button type="button" aria-label={`${portal.resultForm} · ${b.players}`} onClick={()=>{setChosenBooking(b.id);document.querySelector('.result-editor')?.scrollIntoView({behavior:"smooth",block:"center"});}}><IconArrowUpRight size={17} aria-hidden="true"/></button></div></article>})}{!shown.length&&<p>{t.noResults}</p>}</div>
+   <div className="match-history">{shown.map(b=>{const r=results.find(r=>r.booking_id===b.id);const state=r?.confirmed_at?outcome(r):"pending";const date=new Date(b.start_time);return <article key={b.id}><time className="match-date" dateTime={b.start_time}><span>{date.toLocaleDateString(locale,{month:"short",timeZone:"Europe/Madrid"})}</span><strong>{date.toLocaleDateString(locale,{day:"2-digit",timeZone:"Europe/Madrid"})}</strong></time><div className="match-info"><h4>{b.players}</h4><p>{formatCourtName(b.court_name, locale)}{b.match_format?` · ${t[b.match_format]}`:""}</p><span>{date.toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"})}</span></div><div className="match-score" aria-label={t.score}>{(r ? (b.match_format === "doubles" && r.partner_index === null ? r.sets : personalSets(r,userId)) : []).map((pair,i)=><span key={i}><strong>{pair[0]}</strong><span>{pair[1]}</span></span>)}</div><div className="match-result"><span data-outcome={state}>{loading?t.loading:state !== "pending" ? portal[state] : r ? t.awaitingConfirmation : t.pending}</span><button type="button" aria-label={`${portal.resultForm} · ${b.players}`} onClick={()=>{setChosenBooking(b.id);document.querySelector('.result-editor')?.scrollIntoView({behavior:"smooth",block:"center"});}}><IconArrowUpRight size={17} aria-hidden="true"/></button></div></article>})}{!shown.length&&<p>{t.noResults}</p>}</div>
    </section>
   </div>
   <aside className="activity-aside">
-   <section className="personal-record"><h3><IconTrophy size={19} aria-hidden="true"/>{portal.record}</h3><div><strong>{totals.wins}<small> / {totals.matches}</small></strong><span>{t.wonMatches}</span></div><p>{confirmedResults.length} {portal.matches}</p><ul>{confirmedResults.slice(-4).reverse().map(r=><li key={r.booking_id}><span>{bookings.find(b=>b.id===r.booking_id)?.court_name??t.match}</span><strong>{personalSets(r,userId).map(s=>s.join("–")).join(" · ")}</strong></li>)}</ul></section>
+   <section className="personal-record"><h3><IconTrophy size={19} aria-hidden="true"/>{portal.record}</h3><div><strong>{totals.wins}<small> / {totals.matches}</small></strong><span>{t.wonMatches}</span></div><p>{confirmedResults.length} {portal.matches}</p><ul>{confirmedResults.slice(-4).reverse().map(r=><li key={r.booking_id}><span>{formatCourtName(bookings.find(b=>b.id===r.booking_id)?.court_name ?? t.match, locale)}</span><strong>{personalSets(r,userId).map(s=>s.join("–")).join(" · ")}</strong></li>)}</ul></section>
    <section className="play-again"><IconBallTennis size={24} aria-hidden="true"/><h3>{portal.play}</h3><p>{portal.playBody}</p><Link href="/socis?section=reserve">{portal.reserve}<IconArrowUpRight size={17} aria-hidden="true"/></Link></section>
   </aside>
  </div>;
@@ -258,7 +258,7 @@ export function BookingReminders({ bookings, userId, locale }: {
           minute: "2-digit",
           timeZone: "Europe/Madrid",
         });
-        const text = labels.reminderNotice(booking.court_name, start);
+        const text = labels.reminderNotice(formatCourtName(booking.court_name, locale), start);
         newNotices.push({ tag, bookingId: booking.id, text });
         void showBookingNotification({ body: text, tag });
       }

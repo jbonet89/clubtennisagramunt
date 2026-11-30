@@ -56,6 +56,35 @@ export type Profile = {
   member_active: boolean;
 };
 
+const courtCopy = {
+  ca: { court: "Pista", clay: "Terra batuda", hardcourt: "Ràpida" },
+  es: { court: "Pista", clay: "Tierra batida", hardcourt: "Rápida" },
+  en: { court: "Court", clay: "Clay", hardcourt: "Hard court" },
+};
+
+function clubCourtNumber(name: string) {
+  // Match the seeded names so other courts keep their own names.
+  if (name === "Pista 3 - Terra Batuda") return 3;
+  if (name === "Pista 4 - Pista Blava / Quick") return 4;
+}
+
+export function getCourtLabels(court: Court, locale: Locale) {
+  const copy = courtCopy[locale];
+  const number = clubCourtNumber(court.name);
+  return {
+    name: number ? `${copy.court} ${number}` : court.name,
+    surface: court.surface === "clay" ? copy.clay : copy.hardcourt,
+    decorativeLabel: number ? `${copy.court} ${String(number).padStart(2, "0")}` : undefined,
+  };
+}
+
+export function formatCourtName(name: string, locale: Locale) {
+  const copy = courtCopy[locale];
+  const number = clubCourtNumber(name);
+  if (!number) return name;
+  return `${copy.court} ${number} · ${number === 3 ? copy.clay : copy.hardcourt}`;
+}
+
 export function clubToday() {
   return DateTime.now().setZone(CLUB_ZONE).toISODate()!;
 }
@@ -118,7 +147,7 @@ export function getWhatsAppMessage(booking: Booking, locale: Locale) {
     "━━━━━━━━━━━━━━━━━━━━━━",
     `📅 *${words.date}:* ${date}`,
     `⏰ *${words.time}:* ${time}`,
-    `📍 *${words.court}:* ${booking.court_name}`,
+    `📍 *${words.court}:* ${formatCourtName(booking.court_name, locale)}`,
     `👥 *${words.players}:* ${booking.players}`,
     `🔒 *${words.access}:* ${words.keys}`,
     "━━━━━━━━━━━━━━━━━━━━━━",
