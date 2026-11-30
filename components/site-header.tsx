@@ -67,10 +67,9 @@ export function SiteHeader({
           <div className="header-actions">
             <nav className="language-nav" aria-label={labels.language}>
               {routing.locales.map((language) => (
-                <Link
+                <a
                   key={language}
-                  href="/"
-                  locale={language}
+                  href={`/${language}`}
                   lang={language}
                   hrefLang={language}
                   aria-current={locale === language ? "page" : undefined}
@@ -79,7 +78,7 @@ export function SiteHeader({
                   }
                 >
                   {language.toUpperCase()}
-                </Link>
+                </a>
               ))}
             </nav>
             <Link
@@ -87,7 +86,7 @@ export function SiteHeader({
                 size: "sm",
                 className: "header-join",
               })}
-              href="/acces?mode=signup"
+              href="/#tarifes"
             >
               {labels.join}
               <ArrowUpRight size={15} aria-hidden="true" />

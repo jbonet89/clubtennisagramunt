@@ -27,7 +27,7 @@ export async function GET(
     const [dues, documents, application] = await Promise.all([
       supabase
         .from("club_dues")
-        .select("id,member_id,description,amount,due_date,status,season")
+        .select("id,member_id,description,amount,due_date,status,season,guardian_consent,booking_category")
         .eq("member_id", id)
         .order("due_date", { ascending: false }),
       supabase

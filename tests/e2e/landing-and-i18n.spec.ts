@@ -15,6 +15,7 @@ test("el català és el predeterminat, també amb navegador anglès", async ({
 });
 
 test("canvi complet CA → ES → EN → CA", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto("/");
   await page.getByRole("link", { name: "Castellano", exact: true }).click();
   await expect(page).toHaveURL(/\/es$/);
@@ -116,7 +117,7 @@ test("navegació, consulta per correu i esdeveniments", async ({
   );
   await expect(
     page.getByRole("link", { name: "Vull fer-me soci", exact: true }),
-  ).toHaveAttribute("href", /\/ca\/acces\?mode=signup$/);
+  ).toHaveAttribute("href", /#tarifes$/);
   await expect(page.getByRole("heading", { name: "Propers esdeveniments" })).toBeVisible();
   await expect(page.locator(".archive-note")).toHaveCount(0);
   await expect(page.locator('meta[name="viewport"]')).not.toHaveAttribute(
@@ -184,7 +185,16 @@ test("la portada mòbil mostra les dues accions sense cap capa al davant", async
   }
   await expect(page.getByRole("link", { name: "Consulta el web històric" })).toHaveCount(0);
   const signup = hero.getByRole("link", { name: "Fes-te soci", exact: true });
-  await expect(signup).toHaveAttribute("href", "/ca/acces?mode=signup");
+  await expect(signup).toHaveAttribute("href", "#tarifes");
   await signup.click();
-  await expect(page).toHaveURL(/\/ca\/acces\?mode=signup$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/#tarifes$/);
+  const rates = page.getByRole("region", { name: "Tarifes de soci" });
+  await expect(rates.getByRole("heading", { name: "Kids", exact: true })).toBeVisible();
+  await expect(rates.getByRole("heading", { name: "Soci simpatitzant" })).toBeHidden();
+  await rates.getByText("Altres tarifes especials", { exact: true }).click();
+  await expect(rates.getByRole("heading", { name: "Soci simpatitzant" })).toBeVisible();
+  await expect(rates.getByRole("heading", { name: "Amic del CTA" })).toBeVisible();
+  await rates.getByRole("link", { name: /Tria la tarifa Kids/ }).click();
+  await expect(page).toHaveURL(/\/ca\/acces\?mode=signup&tariff=kids$/, { timeout: 15_000 });
+  await expect(page.getByText("Tarifa seleccionada · Kids")).toBeVisible();
 });

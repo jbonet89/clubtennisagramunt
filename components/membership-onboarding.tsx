@@ -20,11 +20,13 @@ import {
 } from "@tabler/icons-react";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { membershipCategories, membershipFee, membershipMoney, type MembershipCategory } from "@/lib/membership";
+import { clubToday } from "@/lib/bookings";
+import { categoryForAge, membershipAge, membershipCategories, membershipFee, membershipMoney, tariffApplies, type MembershipCategory } from "@/lib/membership";
 import { MembershipSigning, signingCopy } from "./membership-signing";
 import { membershipPdfPath, signedMembershipPdf } from "@/lib/membership-pdf";
 import { enrolmentCopy } from "@/messages/enrolment";
 import { membershipCopy } from "@/messages/membership";
+import { rateCopy } from "@/messages/rates";
 import {
   membershipAction,
   useMembershipData,
@@ -40,22 +42,24 @@ export function MembershipOnboarding({
   profile?: { full_name: string; email: string; phone?:string|null };
 }) {
   const copy = membershipCopy(locale);
+  const rates = rateCopy[locale];
   const t = enrolmentCopy[locale];
   const signing = signingCopy(locale);
   const [online, setOnline] = useState(false);
   const [memberSignature, setMemberSignature] = useState("");
   const [guardianSignature, setGuardianSignature] = useState("");
   const [signatureError, setSignatureError] = useState(false);
-  const [birthDate, setBirthDate] = useState("");
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format();
-  const adultCutoff = String(Number(today.slice(0, 4)) - 18) + today.slice(4);
+  const [birthDate, setBirthDate] = useState(initial.application?.birth_date ?? "");
+  const [adjustedTariff, setAdjustedTariff] = useState(false);
+  const today = clubToday();
+  const age = membershipAge(birthDate, today);
   const [clipboardStatus, setClipboardStatus] = useState("");
   const { data, error, setError, refresh } = useMembershipData(initial);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const [busy, setBusy] = useState(false),
     [category, setCategory] = useState<MembershipCategory>(
-      initial.application?.category || "adult",
+      initial.application?.category ?? initial.preferredTariff ?? "adult",
     ),
     [method, setMethod] = useState<string>(
       initial.application?.payment_method || "transfer",
@@ -63,7 +67,7 @@ export function MembershipOnboarding({
   useEffect(() => {
     if (data?.memberActive) window.location.assign(`/${locale}/socis`);
   }, [data?.memberActive, locale]);
-  const requiresGuardian = category === "junior" || (!!birthDate && birthDate > adultCutoff);
+  const requiresGuardian = age !== null ? age < 18 : category === "junior" || category === "kids";
   useEffect(() => {
     if (!requiresGuardian) setGuardianSignature("");
   }, [requiresGuardian]);
@@ -73,6 +77,16 @@ export function MembershipOnboarding({
   const amount = membershipFee(s, category);
   const failed = (reason: unknown) =>
     setError(reason instanceof Error ? reason.message : "error");
+  function changeBirthDate(value: string) {
+    setBirthDate(value);
+    const updatedAge = membershipAge(value, today);
+    if (updatedAge !== null && !tariffApplies(category, updatedAge)) {
+      setCategory(categoryForAge(updatedAge));
+      setAdjustedTariff(true);
+    } else {
+      setAdjustedTariff(false);
+    }
+  }
   async function upload(file: File) {
     if (file.size > 3145728) throw Error("fileError");
     const fd = new FormData();
@@ -88,6 +102,10 @@ export function MembershipOnboarding({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fd = new FormData(event.currentTarget);
+    if (age === null || !tariffApplies(category, age)) {
+      setError("invalidTariff");
+      return;
+    }
     if (online && (!memberSignature || (requiresGuardian && !guardianSignature))) {
       setSignatureError(true);
       return;
@@ -114,6 +132,7 @@ export function MembershipOnboarding({
       await membershipAction({
         action: "submit",
         category,
+        birthDate,
         method,
         phone: fd.get("phone"),
         document,
@@ -212,7 +231,7 @@ export function MembershipOnboarding({
       </ol>
       {error && (
         <p role="alert" className="form-error">
-          {copy[error as keyof typeof copy] || copy.error}
+          {error === "invalidTariff" ? rates.invalidTariff : copy[error as keyof typeof copy] || copy.error}
         </p>
       )}
       {sent && a ? (
@@ -393,6 +412,15 @@ export function MembershipOnboarding({
                     <h1 id="membership-title">{copy.title}</h1>
                     <p>{copy.intro}</p>
                   </header>
+                  <div className="membership-form-grid enrolment-birth-date">
+                    <label>
+                      {rates.birthDate}
+                      <input name="birthDate" type="date" autoComplete="bday" required
+                        min="0001-01-01" max={today} value={birthDate}
+                        onChange={(event) => changeBirthDate(event.target.value)} />
+                    </label>
+                  </div>
+                  {adjustedTariff && <p className="enrolment-tariff-notice" role="status">{rates.ageMismatch}</p>}
                   <div
                     className="enrolment-fee-choices"
                     data-testid="membership-fees"
@@ -404,7 +432,8 @@ export function MembershipOnboarding({
                         type="button"
                         key={c}
                         aria-pressed={category === c}
-                        onClick={() => setCategory(c)}
+                        disabled={age !== null && !tariffApplies(c, age)}
+                        onClick={() => { setCategory(c); setAdjustedTariff(false); }}
                       >
                         <span>
                           {copy[c]}
@@ -418,7 +447,7 @@ export function MembershipOnboarding({
                           <small>/ {copy.annual}</small>
                         </strong>
                         <small>
-                          {copy.season} {s.season}
+                          {rates[c].age || rates[c].benefit}
                         </small>
                       </button>
                     ))}
@@ -499,7 +528,6 @@ export function MembershipOnboarding({
                         setOnline(!online);
                         setSignatureError(false);
                         if (online) {
-                          setBirthDate("");
                           setMemberSignature("");
                           setGuardianSignature("");
                         }
@@ -508,8 +536,8 @@ export function MembershipOnboarding({
                     </button>
                     {online ? (
                       <MembershipSigning locale={locale} email={profile?.email}
-                        debit={method === "direct_debit"} junior={requiresGuardian} today={today}
-                        onBirthDate={setBirthDate} onMember={setMemberSignature} onGuardian={setGuardianSignature} />
+                        debit={method === "direct_debit"} junior={requiresGuardian}
+                        onMember={setMemberSignature} onGuardian={setGuardianSignature} />
                     ) : (
                       <>
                         <a className="enrolment-download" href={membershipPdfPath} target="_blank" rel="noopener noreferrer">
@@ -574,7 +602,7 @@ export function MembershipOnboarding({
               <section>
                 <h2>{t.benefits}</h2>
                 <ul>
-                  {[t.benefitCourt, t.benefitClub, t.benefitDocs].map(
+                  {[rates[category].benefit, t.benefitClub, t.benefitDocs].map(
                     (text) => (
                       <li key={text}>
                         <IconCheck size={16} aria-hidden="true" />

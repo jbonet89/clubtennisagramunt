@@ -4,6 +4,9 @@ import { useState, type FormEvent } from "react";
 import type { Locale } from "@/i18n/routing";
 import type { MemberCopy } from "@/messages/members";
 import { memberManagementCopy } from "@/messages/member-management";
+import { membershipCopy } from "@/messages/membership";
+import { rateCopy } from "@/messages/rates";
+import type { MembershipCategory } from "@/lib/membership";
 import { Button } from "./ui/button";
 
 export function AuthForm({
@@ -11,6 +14,7 @@ export function AuthForm({
   copy,
   initialMode = "login",
   initialError = false,
+  initialTariff,
   initialProfile,
 }: {
   locale: Locale;
@@ -18,6 +22,7 @@ export function AuthForm({
   initialMode?: "login" | "reset" | "signup" | "setup";
   initialProfile?: { full_name: string; email: string; phone?: string | null };
   initialError?: boolean;
+  initialTariff?: MembershipCategory;
 }) {
   const [mode, setMode] = useState<
     "login" | "signup" | "forgot" | "reset" | "setup"
@@ -55,6 +60,7 @@ export function AuthForm({
             email: data.get("email"),
             password: data.get("password"),
             name: data.get("name"),
+            ...(mode === "signup" && initialTariff ? { tariff: initialTariff } : {}),
           }),
         },
       );
@@ -79,7 +85,7 @@ export function AuthForm({
         }
       }
       if (mode === "login" || mode === "reset" || mode === "setup") {
-        window.location.assign(`/${locale}/socis`);
+        window.location.assign(`/${locale}/socis${mode === "login" && initialTariff ? "?section=account&tariff=" + initialTariff : ""}`);
         return;
       }
       setMessage(mode === "signup" ? copy.emailSent : copy.recoverySent);
@@ -105,7 +111,10 @@ export function AuthForm({
       </h1>
       {mode === "setup" && <p className="form-intro">{setup.setupHelp}</p>}
       {mode === "signup" ? (
-        <p className="form-intro">{copy.signupIntro}</p>
+        <>
+          <p className="form-intro">{copy.signupIntro}</p>
+          {initialTariff && <p className="form-intro">{rateCopy[locale].selected} · <strong>{membershipCopy(locale)[initialTariff]}</strong></p>}
+        </>
       ) : null}
       <form onSubmit={submit} key={mode} className="member-form">
         {mode === "signup" || mode === "setup" ? (

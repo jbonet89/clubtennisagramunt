@@ -49,7 +49,8 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 a:focus-visible,
-button:focus-visible {
+button:focus-visible,
+.rates-special summary:focus-visible {
   outline: 3px solid #739d09;
   outline-offset: 5px;
 }
@@ -334,6 +335,92 @@ h2 {
   font-size: 15px;
   color: #526079;
   padding-bottom: 5px;
+}
+.rates-section h2 {
+  letter-spacing: -0.035em;
+  margin: 0 0 clamp(24px, 4vw, 52px);
+}
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--border);
+  background: var(--border);
+}
+.rate-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(18px, 2.5vw, 34px);
+  background: white;
+}
+.rate-item h3 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.rate-age, .rate-benefit, .rate-price {
+  color: #526079;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.rate-age {
+  margin-top: 6px;
+}
+.rate-price {
+  margin: 20px 0 10px;
+}
+.rate-price strong {
+  color: var(--foreground);
+  font-size: clamp(1.65rem, 3.2vw, 2.75rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.rate-benefit {
+  flex: 1;
+  margin-bottom: 16px;
+}
+.rate-item .rate-link {
+  display: inline-flex;
+  gap: 6px;
+  min-height: 44px;
+  align-items: center;
+  white-space: normal;
+}
+.rates-special {
+  margin-top: 20px;
+  border-block: 1px solid var(--border);
+}
+.rates-special summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding-inline: 8px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.rates-special summary::-webkit-details-marker {
+  display: none;
+}
+.rates-special[open] summary svg {
+  rotate: 180deg;
+}
+.rates-special .rate-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 16px;
+}
+@media (max-width: 860px) {
+  .rate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 430px) {
+  .rate-grid, .rates-special .rate-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .court-explorer {
   display: grid;

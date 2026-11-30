@@ -15,7 +15,9 @@ import {
 import type { Locale } from "@/i18n/routing";
 import { administrationCopy } from "@/messages/administration";
 import { memberManagementCopy } from "@/messages/member-management";
-import { membershipMoney } from "@/lib/membership";
+import { membershipCategories, membershipMoney } from "@/lib/membership";
+import { membershipCopy } from "@/messages/membership";
+import { bookingMembershipCopy } from "@/messages/booking-membership";
 import { clubToday } from "@/lib/bookings";
 import {
   csvText,
@@ -120,15 +122,9 @@ function MemberFields({
         {m.category}
         <select name="category" defaultValue={member?.category ?? ""}>
           <option value="">—</option>
-          <option value="adult">
-            {locale === "en" ? "Adult" : locale === "es" ? "Adulto" : "Adult"}
-          </option>
-          <option value="junior">
-            {locale === "en" ? "Junior" : "Infantil"}
-          </option>
-          <option value="retired">
-            {locale === "en" ? "Retired" : locale === "es" ? "Jubilado" : "Jubilat"}
-          </option>
+          {membershipCategories.map((category) => (
+            <option key={category} value={category}>{membershipCopy(locale)[category]}</option>
+          ))}
         </select>
       </label>
       <label>
@@ -967,6 +963,8 @@ export function MemberDirectory({
                         await action(async () => {
                           await post(`/api/admin/members/${selected}/dues`, {
                             ...payload,
+                            ...(dueEditor?.booking_category === "junior" || detail.member.category === "junior"
+                              ? { guardian_consent: payload.guardian_consent === "on" } : {}),
                             id: dueEditor?.id,
                           });
                           setDueEditor(undefined);
@@ -1036,6 +1034,12 @@ export function MemberDirectory({
                               ))}
                             </select>
                           </label>
+                          {(dueEditor?.booking_category === "junior" || detail.member.category === "junior") && (
+                            <label>
+                              {bookingMembershipCopy[locale].guardianConsent}
+                              <input name="guardian_consent" type="checkbox" defaultChecked={dueEditor?.guardian_consent} />
+                            </label>
+                          )}
                         </div>
                         <div className="member-form-actions">
                           <button type="submit" className="admin-primary">

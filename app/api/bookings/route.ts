@@ -15,21 +15,24 @@ export async function GET(request: NextRequest) {
     const day = request.nextUrl.searchParams.get("day") ?? "";
     if (!validDay(day)) return json({ error: "invalidData" }, 400);
     const start = DateTime.fromISO(day, { zone: CLUB_ZONE });
-    const [availability, own] = await Promise.all([
+    const [availability, own, permission] = await Promise.all([
       supabase.rpc("get_court_availability", { p_day: day }),
       supabase.rpc("my_member_bookings")
         .select("court_id,start_time,end_time")
         .eq("status", "confirmed")
         .lt("start_time", start.plus({ days: 1 }).toISO()!)
         .gt("end_time", start.toISO()!),
+      supabase.rpc("my_booking_permission", { p_day: day }),
     ]);
     if (availability.error) return databaseError(availability.error);
     if (own.error) return databaseError(own.error);
+    if (permission.error) return databaseError(permission.error);
 
     const slotKey = (slot: OccupiedSlot) =>
       `${slot.court_id}/${Date.parse(slot.start_time)}/${Date.parse(slot.end_time)}`;
     const ownSlots = new Set((own.data as OccupiedSlot[]).map(slotKey));
     return json({
+      permission: permission.data,
       occupied: (availability.data as OccupiedSlot[]).map((slot) => ({
         ...slot,
         mine: ownSlots.has(slotKey(slot)),
@@ -48,7 +51,7 @@ export async function POST(request: NextRequest) {
     if (!profile.member_active || !["member", "admin"].includes(profile.role))
       return json({ error: "forbidden" }, 403);
     const input = await body(request);
-    const { courtId, startTime, duration, players, matchFormat, participants } = input;
+    const { courtId, startTime, duration, players, matchFormat, participants, companionId } = input;
     if (
       typeof courtId !== "string" ||
       !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(courtId) ||
@@ -63,12 +66,15 @@ export async function POST(request: NextRequest) {
     )
       return json({ error: "invalidData" }, 400);
     if (!["singles","doubles"].includes(String(matchFormat)) || !Array.isArray(participants) || participants.length !== (matchFormat === "singles" ? 1 : 3)) return json({error:"invalidData"},400);
+    if (companionId != null && (typeof companionId !== "string" || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(companionId)))
+      return json({error:"invalidData"},400);
     const { data: id, error } = await supabase.rpc("create_participant_booking", {
       p_court_id: courtId,
       p_start_time: startTime,
       p_duration: Number(duration),
       p_match_format: matchFormat,
       p_participants: participants,
+      p_companion: companionId ?? null,
     });
     if (error) return databaseError(error);
     const [saved, court] = await Promise.all([

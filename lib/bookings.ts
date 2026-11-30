@@ -1,5 +1,7 @@
 import { DateTime } from "luxon";
 import type { Locale } from "@/i18n/routing";
+import type { MembershipCategory } from "./membership";
+import type { bookingMembershipCopy } from "@/messages/booking-membership";
 
 export const CLUB_ZONE = "Europe/Madrid";
 export type Court = {
@@ -20,6 +22,13 @@ export type OccupiedSlot = {
   mine?: boolean;
 };
 export type Participant = { kind: "member" | "guest"; member_id?: string; name: string };
+export type BookingMembershipError = Extract<keyof typeof bookingMembershipCopy.ca, `booking${string}`>;
+export type BookingPermission = {
+  category?: MembershipCategory | "legacy" | null;
+  season: string;
+  reason?: BookingMembershipError | null;
+  remaining?: number | null;
+};
 export function isParticipantReady(participant: Participant) {
   return participant.kind === "member"
     ? Boolean(participant.member_id)

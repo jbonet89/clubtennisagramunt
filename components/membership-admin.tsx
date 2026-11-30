@@ -10,7 +10,8 @@ import { administrationCopy } from "@/messages/administration";
 import type { MembershipData } from "./membership-data";
 import type { Locale } from "@/i18n/routing";
 import { membershipCopy } from "@/messages/membership";
-import { membershipMoney, type MembershipApplication } from "@/lib/membership";
+import { rateCopy } from "@/messages/rates";
+import { membershipFeeColumns, membershipCategories, membershipFee, membershipMoney, type MembershipApplication } from "@/lib/membership";
 import { membershipAction, useMembershipData } from "./membership-data";
 export function MembershipAdmin({
   locale,
@@ -56,9 +57,7 @@ export function MembershipAdmin({
       await action({
         ...value,
         action: "settings",
-        adult_fee_cents: Math.round(Number(value.adult) * 100),
-        junior_fee_cents: Math.round(Number(value.junior) * 100),
-        retired_fee_cents: Math.round(Number(value.retired) * 100),
+        ...Object.fromEntries(membershipFeeColumns.map((column) => [column, Math.round(Number(value[column]) * 100)])),
       })
     )
       setSaved(true);
@@ -97,42 +96,13 @@ export function MembershipAdmin({
             <form onSubmit={save} key={data.settings.updated_at}>
               <fieldset disabled={busy}>
                 <div className="membership-form-grid">
-                  <label>
-                    {copy.adultFee}
-                    <input
-                      name="adult"
-                      type="number"
-                      min="0"
-                      max="10000"
-                      step="0.01"
-                      required
-                      defaultValue={data.settings.adult_fee_cents / 100}
-                    />
-                  </label>
-                  <label>
-                    {copy.juniorFee}
-                    <input
-                      name="junior"
-                      type="number"
-                      min="0"
-                      max="10000"
-                      step="0.01"
-                      required
-                      defaultValue={data.settings.junior_fee_cents / 100}
-                    />
-                  </label>
-                  <label>
-                    {copy.retiredFee}
-                    <input
-                      name="retired"
-                      type="number"
-                      min="0"
-                      max="10000"
-                      step="0.01"
-                      required
-                      defaultValue={data.settings.retired_fee_cents / 100}
-                    />
-                  </label>
+                  {membershipCategories.map((category) => (
+                    <label key={category}>
+                      {copy[category]} (€ / {copy.annual})
+                      <input name={`${category}_fee_cents`} type="number" min="0" max="10000" step="0.01" required
+                        defaultValue={membershipFee(data.settings, category) / 100} />
+                    </label>
+                  ))}
                   {(
                     [
                       "season",
@@ -233,6 +203,11 @@ export function MembershipAdmin({
                   <p>
                     {a.applicant?.email} · {a.phone}
                   </p>
+                  {a.birth_date && (
+                    <p>{rateCopy[locale].birthDate} · <time dateTime={a.birth_date}>
+                      {new Date(a.birth_date).toLocaleDateString(locale, { timeZone: "UTC" })}
+                    </time></p>
+                  )}
                   <p>
                     {copy[a.category]} ·{" "}
                     {membershipMoney(a.fee_cents, locale)} · {a.season} ·{" "}
@@ -278,7 +253,9 @@ export function MembershipAdmin({
                           ?.value;
                         if (
                           status === "approved" &&
-                          !window.confirm(copy.approveConfirm)
+                          !window.confirm(a.category === "junior"
+                            ? copy.approveConfirm + " " + rateCopy[locale].confirmJunior
+                            : copy.approveConfirm)
                         )
                           return;
                         const fd = new FormData(event.currentTarget);

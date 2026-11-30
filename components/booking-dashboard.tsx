@@ -11,8 +11,10 @@ import { NextMatch, BookingRules, CourtCare } from "./member-booking-aside";
 import { administrationCopy } from "@/messages/administration";
 import { activityCopy } from "@/messages/activity";
 import { portalCopy } from "@/messages/portal";
-import { BookingParticipants, participantCopy } from "./booking-participants";
-import type { Participant } from "@/lib/bookings";
+import { BookingCompanion, BookingParticipants, participantCopy } from "./booking-participants";
+import type { BookingMembershipError, BookingPermission, Participant } from "@/lib/bookings";
+import { bookingMembershipCopy } from "@/messages/booking-membership";
+import { membershipCopy } from "@/messages/membership";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DateTime } from "luxon";
 import { IconCalendar as CalendarDays, IconCheck as Check, IconCopy as Copy, IconLogout as LogOut, IconBrandWhatsapp as MessageCircle, IconPlus as Plus, IconRefresh as RefreshCw, IconUsers as Users, IconUser as UserRound } from "@tabler/icons-react";
@@ -49,6 +51,19 @@ const MembershipAdmin = dynamic(() =>
 );
 import type { MembershipData } from "./membership-data";
 
+function BookingAccessNotice({ permission, locale }: { permission: BookingPermission; locale: Locale }) {
+  const copy = bookingMembershipCopy[locale];
+  const category = permission.category === "legacy" ? copy.legacy
+    : permission.category ? membershipCopy(locale)[permission.category] : copy.available;
+  return (
+    <div className="booking-access-notice">
+      <strong>{category} · {copy.season} {permission.season}</strong>
+      {permission.reason && <p>{copy[permission.reason]}</p>}
+      {typeof permission.remaining === "number" && <p>{copy.remaining} · {permission.remaining}</p>}
+    </div>
+  );
+}
+
 export function BookingDashboard({
   section,
   resultBookingId,
@@ -63,6 +78,7 @@ export function BookingDashboard({
   initialBookings,
   initialMembers,
   membership,
+  currentPermission,
 }: {
   section: "reserve" | "bookings" | "members" | "account" | "matches" | "administration";
   resultBookingId?: string;
@@ -77,6 +93,7 @@ export function BookingDashboard({
   initialBookings: Booking[];
   initialMembers: Profile[];
   membership?: MembershipData;
+  currentPermission?: BookingPermission;
 }) {
   const active =
     profile.member_active && ["member", "admin"].includes(profile.role);
@@ -97,6 +114,9 @@ export function BookingDashboard({
   const portal = portalCopy[locale];
   const [mode, setMode] = useState<"singles" | "doubles">("singles");
   const [participants, setParticipants] = useState<Participant[]>([{kind:"member",name:""}]);
+  const [companion, setCompanion] = useState<Participant>({ kind: "member", name: "" });
+  const [permission, setPermission] = useState<BookingPermission | null>(null);
+  const bookingCopy = bookingMembershipCopy[locale];
   const [historySearch, setHistorySearch] = useState("");
   const [historyFormat, setHistoryFormat] = useState("");
   const players = [profile.full_name,...participants.map(p=>p.name)].join(" · ");
@@ -135,6 +155,7 @@ export function BookingDashboard({
     if (!formVisible) return;
     const controller = new AbortController();
     setOccupied(null);
+    setPermission(null);
     setAvailabilityError(false);
     setStartTime("");
     fetch(`/api/bookings?day=${encodeURIComponent(day)}`, {
@@ -146,7 +167,10 @@ export function BookingDashboard({
         return response.json();
       })
       .then((data) => {
-        if (!controller.signal.aborted) setOccupied(data.occupied);
+        if (!controller.signal.aborted) {
+          setOccupied(data.occupied);
+          setPermission(data.permission ?? null);
+        }
       })
       .catch((reason) => {
         if (!controller.signal.aborted && reason.name !== "AbortError") setAvailabilityError(true);
@@ -166,6 +190,7 @@ export function BookingDashboard({
       setDay(nextDay);
       setStartTime("");
       setOccupied(null);
+      setPermission(null);
       setAvailabilityError(false);
     }
     setTimesOpen(true);
@@ -210,6 +235,7 @@ export function BookingDashboard({
     setTimesOpen(false);
     setMode("singles");
     setParticipants([{ kind: "member", name: "" }]);
+    setCompanion({ kind: "member", name: "" });
     setOccupied(null);
     setAvailabilityError(false);
     setRefresh((value) => value + 1);
@@ -220,11 +246,12 @@ export function BookingDashboard({
   }
 
   function apiError(value: unknown, report = setError) {
-    report(copy[String(value) as keyof MemberCopy] ?? copy.error);
+    const key = String(value);
+    report((Object.hasOwn(bookingCopy, key) ? bookingCopy[key as BookingMembershipError] : copy[key as keyof MemberCopy]) ?? copy.error);
   }
   async function book(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !validSlot || !validPlayers || availabilityError) return;
+    if (busy || !validSlot || !validPlayers || availabilityError || permission?.reason) return;
     setBusy("booking");
     setError("");
     setBookingError("");
@@ -232,7 +259,7 @@ export function BookingDashboard({
       const response = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courtId, startTime, duration, players, locale, matchFormat: mode, participants }),
+        body: JSON.stringify({ courtId, startTime, duration, players, locale, matchFormat: mode, participants, companionId: companion.member_id }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -394,6 +421,7 @@ export function BookingDashboard({
         {section === "account" && !active && notifications?.canTest && <MemberPush locale={locale} {...notifications} />}
         {section === "account" && active && (
           <MemberAccount profile={profile} locale={locale} copy={copy} tab={accountTab} notifications={notifications}>
+            {currentPermission && <BookingAccessNotice permission={currentPermission} locale={locale} />}
             <Button variant="outline" onClick={logout} disabled={Boolean(busy)}>
               <LogOut size={16} aria-hidden="true" />
               {copy.logout}
@@ -567,7 +595,18 @@ export function BookingDashboard({
                     disabled={availabilityError}
                   />
                 </div>
-                <BookingParticipants locale={locale} mode={mode} setMode={setMode} participants={participants} onChange={setParticipants} name={profile.full_name} userId={profile.id}/>
+                <BookingParticipants locale={locale} mode={mode} setMode={setMode} participants={participants}
+                  onChange={(players) => {
+                    if (companion.member_id && players.some((player) => player.member_id === companion.member_id))
+                      setCompanion({ kind: "member", name: "" });
+                    setParticipants(players);
+                  }}
+                  name={profile.full_name} userId={profile.id}/>
+                {validPlayers && !permission?.reason && (
+                  <BookingCompanion locale={locale} value={companion} onChange={setCompanion}
+                    excluded={[profile.id, ...participants.map((participant) => participant.member_id ?? "")]} />
+                )}
+                {permission && <BookingAccessNotice permission={permission} locale={locale} />}
                 <div className="booking-summary"><div><strong>{courts.find(c=>c.id===courtId)?.name} · {duration} min · {t[mode]}</strong><p>{validSlot ? slots.find(s=>s.value===startTime)?.label.split(" (")[0] : copy.chooseTime}</p></div><span>{copy.free}</span></div>
                 {availabilityError ? (
                   <p role="alert" className="form-error">
@@ -583,7 +622,7 @@ export function BookingDashboard({
                   <Button
                     type="submit"
                     disabled={
-                      !validSlot || availabilityError || !validPlayers
+                      !validSlot || availabilityError || !validPlayers || Boolean(permission?.reason)
                     }
                   >
                     {busy === "booking" ? copy.bookingPending : copy.confirm}

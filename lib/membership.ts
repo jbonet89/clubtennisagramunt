@@ -1,15 +1,52 @@
-export const membershipCategories = ["adult", "junior", "retired"] as const;
+import { clubToday } from "./bookings";
+
+export const ageBasedCategories = ["kids", "junior", "adult", "retired"] as const;
+export const specialCategories = ["supporter", "friend"] as const;
+export const membershipCategories = [...ageBasedCategories, ...specialCategories] as const;
 export type MembershipCategory = (typeof membershipCategories)[number];
 
-export function membershipFee(settings: MembershipSettings, category: MembershipCategory) {
+export const membershipFeeDefaults = {
+  kids_fee_cents: 1200,
+  junior_fee_cents: 3500,
+  adult_fee_cents: 6500,
+  retired_fee_cents: 3500,
+  supporter_fee_cents: 4500,
+  friend_fee_cents: 1500,
+};
+export type MembershipFees = typeof membershipFeeDefaults;
+export const membershipFeeColumns = membershipCategories.map((category) => `${category}_fee_cents` as const);
+
+export function isMembershipCategory(value: unknown): value is MembershipCategory {
+  return membershipCategories.some((category) => category === value);
+}
+
+export function membershipAge(birthDate: string, today = clubToday()) {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(birthDate) || birthDate < "0001-01-01" || birthDate > today)
+    return null;
+  const parsed = new Date(birthDate);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== birthDate)
+    return null;
+  return Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4))
+    - Number(today.slice(5) < birthDate.slice(5));
+}
+
+export function categoryForAge(age: number) {
+  if (age < 12) return "kids";
+  if (age < 18) return "junior";
+  if (age <= 65) return "adult";
+  return "retired";
+}
+
+export function tariffApplies(category: MembershipCategory, age: number) {
+  return category === "supporter" || category === "friend" || category === categoryForAge(age);
+}
+
+export function membershipFee(settings: MembershipFees, category: MembershipCategory) {
   return settings[`${category}_fee_cents`];
 }
 
-export type MembershipSettings = {
+export type MembershipSettings = MembershipFees & {
   id: boolean;
-  adult_fee_cents: number;
-  junior_fee_cents: number;
-  retired_fee_cents: number;
   season: string;
   bank_name: string;
   iban: string;
@@ -22,6 +59,7 @@ export type MembershipApplication = {
   id: string;
   user_id: string;
   category: MembershipCategory;
+  birth_date: string | null;
   phone: string;
   payment_method: "transfer" | "direct_debit";
   fee_cents: number;

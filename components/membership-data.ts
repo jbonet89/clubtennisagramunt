@@ -4,12 +4,14 @@ import { createClient } from "@/utils/supabase/client";
 import type {
   MembershipApplication,
   MembershipSettings,
+  MembershipCategory,
 } from "@/lib/membership";
 export type MembershipData = {
   settings: MembershipSettings;
   application: MembershipApplication | null;
   applications?: MembershipApplication[];
   memberActive?: boolean;
+  preferredTariff?: MembershipCategory;
 };
 export function useMembershipData(initial?: MembershipData) {
   const [data, setData] = useState(initial);

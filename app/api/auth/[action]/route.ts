@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { body, getLocale, json, sameOrigin } from "@/lib/api";
+import { isMembershipCategory } from "@/lib/membership";
 
 export async function POST(
   request: NextRequest,
@@ -82,7 +83,13 @@ export async function POST(
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: callback, data: { full_name: name } },
+        options: {
+          emailRedirectTo: callback,
+          data: {
+            full_name: name,
+            ...(isMembershipCategory(input.tariff) ? { preferred_tariff: input.tariff } : {}),
+          },
+        },
       });
       const response = error
         ? json({ error: "registrationError" }, 400)

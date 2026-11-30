@@ -1,8 +1,8 @@
-import { membershipCategories, type MembershipCategory } from "@/lib/membership";
+import { revalidateTag } from "next/cache";
+import { isMembershipCategory, membershipAge, membershipFeeColumns, tariffApplies, validIban } from "@/lib/membership";
 import { type NextRequest } from "next/server";
 import { getMemberSession } from "@/lib/member-server";
 import { body, databaseError, json, sameOrigin } from "@/lib/api";
-import { validIban } from "@/lib/membership";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try {
@@ -50,15 +50,19 @@ export async function POST(request: NextRequest) {
         typeof b.phone !== "string" ||
         typeof b.document !== "string" ||
         (b.receipt != null && typeof b.receipt !== "string") ||
-        !membershipCategories.includes(b.category as MembershipCategory) ||
+        !isMembershipCategory(b.category) ||
         !["transfer", "direct_debit"].includes(String(b.method))
       )
         return json({ error: "invalidData" }, 400);
+      const age = typeof b.birthDate === "string" ? membershipAge(b.birthDate) : null;
+      if (age === null || !tariffApplies(b.category, age))
+        return json({ error: "invalidTariff" }, 400);
       const { data, error } = await supabase.rpc("submit_membership", {
         p_category: b.category,
         p_phone: b.phone,
         p_method: b.method,
         p_document: b.document,
+        p_birth_date: b.birthDate,
         p_receipt: b.receipt || null,
       });
       return error ? databaseError(error) : json({ id: data });
@@ -107,26 +111,19 @@ export async function POST(request: NextRequest) {
         return v.trim();
       };
       const iban = text("iban", 34).replace(/\s/g, "").toUpperCase();
-      const adult = Number(b.adult_fee_cents),
-        junior = Number(b.junior_fee_cents),
-        retired = b.retired_fee_cents === undefined ? undefined : Number(b.retired_fee_cents);
+      const fees = Object.fromEntries(
+        membershipFeeColumns.filter((column) => b[column] !== undefined || column === "adult_fee_cents" || column === "junior_fee_cents")
+          .map((column) => [column, b[column]] as const),
+      );
       const url = new URL(text("form_url", 500));
       if (
         !validIban(iban) ||
-        !Number.isInteger(adult) ||
-        !Number.isInteger(junior) ||
-        (retired !== undefined && (!Number.isInteger(retired) || retired < 0 || retired > 1000000)) ||
-        adult < 0 ||
-        junior < 0 ||
-        adult > 1000000 ||
-        junior > 1000000 ||
+        Object.values(fees).some((fee) => typeof fee !== "number" || !Number.isInteger(fee) || fee < 0 || fee > 1000000) ||
         url.protocol !== "https:"
       )
         return json({ error: "invalidData" }, 400);
       const row = {
-        adult_fee_cents: adult,
-        junior_fee_cents: junior,
-        ...(retired === undefined ? {} : { retired_fee_cents: retired }),
+        ...fees,
         season: text("season", 40),
         bank_name: text("bank_name", 100),
         iban,
@@ -135,12 +132,13 @@ export async function POST(request: NextRequest) {
         note: text("note", 2000),
         updated_at: new Date().toISOString(),
       };
-      if (!/^[0-9]{8,15}$/.test(row.whatsapp) || !row.season || !row.bank_name)
+      if (!/^[0-9]{8,15}$/.test(row.whatsapp) || !/^[0-9]{4}$/.test(row.season) || !row.bank_name)
         return json({ error: "invalidData" }, 400);
       const { error } = await supabase
         .from("membership_settings")
         .update(row)
         .eq("id", true);
+      if (!error) revalidateTag("membership-fees");
       return error ? databaseError(error) : json({ ok: true });
     }
     return json({ error: "invalidData" }, 400);

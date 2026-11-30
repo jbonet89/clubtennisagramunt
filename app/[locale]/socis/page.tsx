@@ -9,11 +9,12 @@ import { canSendPushTest, webPushConfig } from "@/lib/web-push-server";
 import { adminPortalHref, getAdminTab, getMemberReturn } from "@/lib/admin";
 import { MemberShell } from "@/components/member-shell";
 import { BookingDashboard } from "@/components/booking-dashboard";
-import type { Booking, ClubSettings, Court, Profile } from "@/lib/bookings";
+import { clubToday, type Booking, type BookingPermission, type ClubSettings, type Court, type Profile } from "@/lib/bookings";
 import type {
   MembershipSettings,
   MembershipApplication,
 } from "@/lib/membership";
+import { isMembershipCategory } from "@/lib/membership";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -25,13 +26,13 @@ export default async function MemberPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ section?: string; tab?: string; from?: string; booking?: string }>;
+  searchParams: Promise<{ section?: string; tab?: string; from?: string; booking?: string; tariff?: string }>;
 }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
-  const { supabase, profile } = await getMemberSession();
+  const { supabase, profile, preferredTariff } = await getMemberSession();
   if (!profile) redirect(`/${locale}/acces`);
-  const { section: requested, tab, from, booking } = await searchParams;
+  const { section: requested, tab, from, booking, tariff } = await searchParams;
   const active =
     profile.member_active && ["member", "admin"].includes(profile.role);
   const isAdmin = profile.role === "admin" && profile.member_active;
@@ -50,7 +51,7 @@ export default async function MemberPage({
           : "account";
   if (requested && requested !== section)
     redirect(`/${locale}/socis?section=${section}`);
-  const [courts, settings, saved, members, membershipSettings, application] =
+  const [courts, settings, saved, members, membershipSettings, application, permission] =
     await Promise.all([
       supabase.from("courts").select("id,name,surface,status").order("name"),
       supabase
@@ -79,6 +80,9 @@ export default async function MemberPage({
             .eq("user_id", profile.id)
             .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
+      active && section === "account" && !tab
+        ? supabase.rpc("my_booking_permission", { p_day: clubToday() })
+        : Promise.resolve({ data: null, error: null }),
     ]);
   if (
     courts.error ||
@@ -86,7 +90,8 @@ export default async function MemberPage({
     saved.error ||
     members.error ||
     membershipSettings.error ||
-    application.error
+    application.error ||
+    permission.error
   )
     throw new Error("Unable to load member area");
   const courtList = courts.data as Court[];
@@ -133,11 +138,13 @@ export default async function MemberPage({
         settings={settings.data as ClubSettings}
         initialBookings={bookings}
         initialMembers={members.data as Profile[]}
+        currentPermission={permission.data as BookingPermission | undefined}
         membership={
           membershipSettings.data
             ? {
                 settings: membershipSettings.data as MembershipSettings,
                 application: application.data as MembershipApplication | null,
+                preferredTariff: isMembershipCategory(tariff) ? tariff : preferredTariff,
               }
             : undefined
         }

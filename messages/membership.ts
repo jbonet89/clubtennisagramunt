@@ -2,11 +2,14 @@ import type { Locale } from "@/i18n/routing";
 const ca = {
   title: "Fes-te soci del CTA",
   intro:
-    "Completa l’alta. La junta revisarà la documentació i el pagament abans d’activar les reserves gratuïtes.",
+    "Completa l’alta. La junta revisarà la documentació i el pagament abans d’activar la teva condició de soci.",
   fees: "Quotes de soci",
   adult: "Adult",
-  junior: "Infantil · menor de 18 anys",
-  retired: "Jubilat",
+  kids: "Kids",
+  junior: "Junior",
+  retired: "Veterà",
+  supporter: "Soci simpatitzant",
+  friend: "Amic del CTA",
   retiredFee: "Quota de jubilat (€ / any)",
   annual: "any",
   season: "Temporada",
@@ -61,7 +64,7 @@ const ca = {
   askChanges: "Demana una correcció",
   reviewNote: "Missatge per al sol·licitant",
   approveConfirm:
-    "Has comprovat la documentació i el pagament? Aquesta acció habilitarà les reserves gratuïtes.",
+    "Has comprovat la documentació i el pagament? Aquesta acció activarà el compte de soci.",
   downloadDocument: "Descarrega el formulari enviat",
   downloadReceipt: "Descarrega el justificant",
   reviewHelp:
@@ -73,11 +76,14 @@ type Copy = Record<keyof typeof ca, string>;
 const es: Copy = {
   title: "Hazte socio del CTA",
   intro:
-    "Completa el alta. La junta revisará la documentación y el pago antes de activar las reservas gratuitas.",
+    "Completa el alta. La junta revisará la documentación y el pago antes de activar tu condición de socio.",
   fees: "Cuotas de socio",
   adult: "Adulto",
-  junior: "Infantil · menor de 18 años",
-  retired: "Jubilado",
+  junior: "Junior",
+  kids: "Kids",
+  retired: "Veterano",
+  supporter: "Soci simpatitzant",
+  friend: "Amic del CTA",
   retiredFee: "Cuota de jubilado (€ / año)",
   annual: "año",
   season: "Temporada",
@@ -133,7 +139,7 @@ const es: Copy = {
   askChanges: "Pide una corrección",
   reviewNote: "Mensaje para el solicitante",
   approveConfirm:
-    "¿Has comprobado la documentación y el pago? Esta acción habilitará las reservas gratuitas.",
+    "¿Has comprobado la documentación y el pago? Esta acción activará la cuenta de socio.",
   downloadDocument: "Descarga el formulario enviado",
   downloadReceipt: "Descarga el justificante",
   reviewHelp:
@@ -144,11 +150,14 @@ const es: Copy = {
 const en: Copy = {
   title: "Join CTA",
   intro:
-    "Complete your application. The committee will review your documents and payment before enabling free court bookings.",
+    "Complete your application. The committee will review your documents and payment before activating your membership.",
   fees: "Membership fees",
   adult: "Adult",
-  junior: "Junior · under 18",
-  retired: "Retired",
+  junior: "Junior",
+  kids: "Kids",
+  retired: "Veteran",
+  supporter: "Soci simpatitzant",
+  friend: "Amic del CTA",
   retiredFee: "Retired membership fee (€ / year)",
   annual: "year",
   season: "Season",
@@ -202,7 +211,7 @@ const en: Copy = {
   askChanges: "Request a correction",
   reviewNote: "Message to the applicant",
   approveConfirm:
-    "Have you checked the documents and payment? This enables free court bookings.",
+    "Have you checked the documents and payment? This activates the member account.",
   downloadDocument: "Download submitted form",
   downloadReceipt: "Download payment receipt",
   reviewHelp:

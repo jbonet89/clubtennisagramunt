@@ -43,6 +43,8 @@ export type MemberDue = {
   due_date: string;
   status: "pending" | "paid" | "returned";
   season: string | null;
+  guardian_consent?: boolean;
+  booking_category?: MembershipCategory | null;
 };
 export type MemberDetail = {
   member: MemberRecord;

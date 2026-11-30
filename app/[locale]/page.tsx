@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 import { CourtPhoto } from "@/components/court-photo";
 import { Link } from "@/i18n/navigation";
 import { UpcomingEvents } from "@/components/upcoming-events";
+import { MembershipRates } from "@/components/membership-rates";
 import { CourtSelector } from "@/components/court-selector";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -112,10 +113,10 @@ export default async function Home({ params }: Props) {
               >
                 {t("hero.primary")}
               </Link>
-              <Link className="hero-secondary" href="/acces?mode=signup">
+              <a className="hero-secondary" href="#tarifes">
                 {t("hero.secondary")}
                 <ArrowUpRight size={18} aria-hidden="true" />
-              </Link>
+              </a>
             </div>
           </div>
           <div className="hero-visual">
@@ -195,6 +196,7 @@ export default async function Home({ params }: Props) {
           </section>
           <UpcomingEvents locale={locale} />
         </div>
+        <MembershipRates locale={locale} join={t("nav.join")} />
         <section
           id="contact"
           className="contact-section section"
@@ -207,7 +209,7 @@ export default async function Home({ params }: Props) {
             <p>{t("contact.body")}</p>
             <a
               className={buttonVariants({ variant: "secondary" })}
-              href={`/${locale}/acces?mode=signup`}
+              href="#tarifes"
             >
               {t("contact.join")}
               <ArrowUpRight size={18} aria-hidden="true" />

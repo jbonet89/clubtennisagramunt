@@ -4,7 +4,7 @@ import { chromium } from "@playwright/test";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdir, writeFile, rm } from "node:fs/promises";
 const preview="app/[locale]/membership-verification";
-const settings={id:true,adult_fee_cents:6500,junior_fee_cents:4000,retired_fee_cents:3500,season:"2026",bank_name:"Banc de prova · dades de demostració",iban:"ES9121000418450200051332",whatsapp:"34600000000",form_url:"https://example.test/formulari.pdf",note:"",updated_at:"2026-11-02T10:00:00Z"};
+const settings={id:true,kids_fee_cents:1200,junior_fee_cents:3500,adult_fee_cents:6500,retired_fee_cents:3500,supporter_fee_cents:4500,friend_fee_cents:1500,season:"2026",bank_name:"Banc de prova · dades de demostració",iban:"ES9121000418450200051332",whatsapp:"34600000000",form_url:"https://example.test/formulari.pdf",note:"",updated_at:"2026-11-02T10:00:00Z"};
 const application={id:"10000000-0000-4000-8000-000000000002",user_id:"10000000-0000-4000-8000-000000000001",category:"adult",phone:"600000000",payment_method:"transfer",fee_cents:6500,season:"2026",document_path:"test/form.pdf",receipt_path:"test/receipt.pdf",status:"submitted",review_note:"",submitted_at:"2026-11-02T10:00:00Z",applicant:{full_name:"Marta Solanes Puig",email:"marta@example.test"}};
 const applications=[application,{...application,id:"10000000-0000-4000-8000-000000000003",payment_method:"direct_debit",receipt_path:null,applicant:{full_name:"Ferran Balcells Grau",email:"ferran@example.test"}},{...application,id:"10000000-0000-4000-8000-000000000004",category:"junior",fee_cents:4000,status:"changes_requested",review_note:"Cal una còpia llegible del formulari.",applicant:{full_name:"Pol Vilardell Pons",email:"pol@example.test"}}];
 const adminData={sections:["resum","socis","families","documents","quotes","permisos","convidats","esdeveniments"].map(id=>({id,enabled:true})),socis:[{id:"m1",full_name:"Jordi Coll Ramon",email:"jordi@example.test",phone:"600000001",family_id:"f1",status:"active"},{id:"m2",full_name:"Carme Balcells Puig",email:"carme@example.test",phone:"600000002",family_id:"f1",status:"active"},{id:"m3",full_name:"Pau Serra Font",email:"pau@example.test",phone:"600000003",family_id:"",status:"pending"}],families:[{id:"f1",name:"Família Coll Balcells"}],quotes:[{id:"q1",member_id:"m1",description:"Quota anual 2026",amount:"65",due_date:"2026-11-02",status:"paid"},{id:"q2",member_id:"m2",description:"Quota anual 2026",amount:"65",due_date:"2026-11-02",status:"paid"},{id:"q3",member_id:"m3",description:"Quota anual 2026",amount:"65",due_date:"2026-11-02",status:"pending"}],documents:[],profiles:[{id:"p1",full_name:"Compte pendent",email:"pending@example.test",role:"guest",member_active:false}],convidats:[]};
@@ -126,7 +126,11 @@ export default async function Page({searchParams}:{searchParams:Promise<{view?:s
     if(await page.locator('input[name=receipt]').getAttribute('required')!==null)throw Error('SEPA receipt must be optional');
     await page.getByLabel('Telèfon de contacte',{exact:true}).fill('600000000');
     if(view==='application'){
-     await page.getByRole('button',{name:/Jubilat/}).click();
+     const kids = page.getByRole('button',{name:/^Kids/});
+     await kids.click();
+     await page.getByLabel('Data de naixement').fill('1985-06-05');
+     if(!(await kids.isDisabled()) || await page.getByRole('button',{name:/^Adult/}).getAttribute('aria-pressed')!=='true')
+       throw Error('A Kids selection should be replaced and disabled for an adult');
      await page.getByRole('button',{name:'Emplena i signa en línia'}).click();
      const fields={firstName:'Marc',lastName:'Soler Puig',birthDate:'1955-03-01',idNumber:'12345678Z',address:'Carrer de prova 1',town:'Agramunt',postcode:'25310',email:'marc@example.test',bankFirstName:'Marc',bankLastName:'Soler Puig',iban:'ES9121000418450200051332'};
      for(const [name,value] of Object.entries(fields))await page.locator('input[name="'+name+'"]').fill(value);
@@ -141,6 +145,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{view?:s
      await page.mouse.up();
      await page.screenshot({path:'artifacts/membership-design/online-signing-'+size+'.png',fullPage:true});
     }else{
+     await page.getByLabel('Data de naixement').fill('1985-06-05');
      await page.getByRole('combobox',{name:'Forma de pagament',exact:true}).selectOption('transfer');
      await page.getByLabel('Justificant de pagament (opcional)',{exact:true}).waitFor();
      await page.locator('input[name=document]').setInputFiles({name:'formulari.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\\n%%EOF')});

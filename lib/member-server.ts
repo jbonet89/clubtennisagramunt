@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/utils/supabase/server";
 import type { Profile } from "./bookings";
+import { isMembershipCategory } from "./membership";
 
 export async function getMemberSession() {
   const supabase = await createClient();
@@ -25,5 +26,10 @@ export async function getMemberSession() {
       if (result.error) throw new Error("Unable to load linked member profile");
     }
   }
-  return { supabase, profile: result.data as Profile | null };
+  const preference = data.claims.user_metadata?.preferred_tariff;
+  return {
+    supabase,
+    profile: result.data as Profile | null,
+    preferredTariff: isMembershipCategory(preference) ? preference : undefined,
+  };
 }

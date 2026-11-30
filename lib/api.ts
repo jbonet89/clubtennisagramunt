@@ -33,6 +33,16 @@ export async function body(
   return data as Record<string, unknown>;
 }
 export function databaseError(error: { code?: string; message?: string }) {
+  const bookingError = {
+    bookingMembership: "bookingMembership", bookingFriend: "bookingFriend",
+    bookingConsent: "bookingConsent", bookingQuota: "bookingQuota",
+    BOOKING_QUOTA_CONFLICT: "bookingQuota", BOOKING_PARTICIPANT: "bookingParticipant",
+    BOOKING_ADULT: "bookingAdult", BOOKING_IDENTIFY_MEMBER: "bookingIdentifyMember",
+  } as const;
+  if (error.message && Object.hasOwn(bookingError, error.message))
+    return json({ error: bookingError[error.message as keyof typeof bookingError] }, error.message === "BOOKING_QUOTA_CONFLICT" ? 409 : 403);
+  if (error.message === "INVALID_TARIFF")
+    return json({ error: "invalidTariff" }, 400);
   if (error.message === "CONFIRMED_ACCOUNT_REQUIRED")
     return json({ error: "confirmedAccount" }, 400);
   if (error.code === "23P01" || error.code === "40P01")

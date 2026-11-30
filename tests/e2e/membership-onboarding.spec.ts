@@ -39,9 +39,8 @@ test("alta privada: quotes en viu, documents, correcció i validació abans de r
   ).toBeNull();
   await page.goto("/ca");
   await expect(page.locator("body")).not.toContainText("ES13 3140");
-  await expect(page.locator("body")).not.toContainText("65,00");
-  await page
-    .getByRole("link", { name: "Vull fer-me soci", exact: true })
+  await page.getByRole("region", { name: "Tarifes de soci" })
+    .getByRole("link", { name: /Tria la tarifa Adult/ })
     .click();
   await expect(
     page.getByRole("heading", { name: "Crea el teu compte" }),
@@ -119,6 +118,7 @@ test("alta privada: quotes en viu, documents, correcció i validació abans de r
     "base64",
   );
   async function fillAndSend({ attachReceipt }: { attachReceipt: boolean }) {
+    await page.getByLabel("Data de naixement", { exact: true }).fill("1985-06-05");
     await page
       .getByLabel("Telèfon de contacte", { exact: true })
       .fill("600000000");

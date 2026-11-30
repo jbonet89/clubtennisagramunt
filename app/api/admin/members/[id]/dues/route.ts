@@ -21,6 +21,9 @@ export async function POST(
       season = String(b.season ?? "").trim();
     const date = String(b.due_date ?? "");
     const status = String(b.status);
+    if (b.guardian_consent !== undefined && typeof b.guardian_consent !== "boolean")
+      throw new MemberAdminError("invalidData");
+    const consent = typeof b.guardian_consent === "boolean" ? { guardian_consent: b.guardian_consent } : {};
     if (
       !Number.isFinite(amount) ||
       amount <= 0 ||
@@ -44,6 +47,7 @@ export async function POST(
           season: season || null,
           due_date: date,
           status,
+          ...consent,
         })
         .eq("id", memberId(String(b.id)))
         .eq("member_id", id)
@@ -59,6 +63,7 @@ export async function POST(
           season: season || null,
           due_date: date,
           status,
+          ...consent,
           source: "manual",
         })
         .select("id")

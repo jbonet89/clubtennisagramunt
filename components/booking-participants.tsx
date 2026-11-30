@@ -10,6 +10,7 @@ import {
 } from "@tabler/icons-react";
 import { isParticipantReady, type Participant } from "@/lib/bookings";
 import type { Locale } from "@/i18n/routing";
+import { bookingMembershipCopy } from "@/messages/booking-membership";
 
 export const participantCopy = {
   ca: {
@@ -58,7 +59,7 @@ type MemberResult = { id: string; full_name: string };
 type SearchResponse = { term: string; members: MemberResult[] } | { term: string; failed: true };
 
 function Player({
-  value, onChange, excluded, locale, index, open, onToggle,
+  value, onChange, excluded, locale, index, open, onToggle, companion,
 }: {
   value: Participant;
   onChange: (participant: Participant) => void;
@@ -67,6 +68,7 @@ function Player({
   index: number;
   open: boolean;
   onToggle: () => void;
+  companion?: boolean;
 }) {
   const t = participantCopy[locale];
   const id = useId();
@@ -115,7 +117,7 @@ function Player({
     : failed ? t.error
     : results.length === 0 ? t.empty
     : "";
-  const slot = `${t.player} ${index + 2}`;
+  const slot = companion ? bookingMembershipCopy[locale].companion : `${t.player} ${index + 2}`;
   const action = open ? (ready ? t.done : t.close) : (ready ? t.edit : t.add);
 
   return (
@@ -146,7 +148,7 @@ function Player({
       <div id={`${id}-editor`} hidden={!open}>
         {open && (
           <div className="participant-editor">
-            <label>
+            {!companion && <label>
               {t.type}
               <select
                 value={value.kind}
@@ -161,7 +163,7 @@ function Player({
                 <option value="member">{t.member}</option>
                 <option value="guest">{t.nonMember}</option>
               </select>
-            </label>
+            </label>}
             {isMember ? (
               <div className="member-search">
                 <label>
@@ -240,6 +242,30 @@ function Player({
         )}
       </div>
     </li>
+  );
+}
+
+export function BookingCompanion({ locale, value, onChange, excluded }: {
+  locale: Locale;
+  value: Participant;
+  onChange: (participant: Participant) => void;
+  excluded: string[];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <p className="field-help">{bookingMembershipCopy[locale].companionHelp}</p>
+      <ul className="participant-roster">
+        <Player value={value} onChange={onChange} excluded={excluded} locale={locale}
+          index={0} open={open} onToggle={() => setOpen(!open)} companion />
+      </ul>
+      {value.member_id && (
+        <button type="button" className="participant-action"
+          onClick={() => onChange({ kind: "member", name: "" })}>
+          {bookingMembershipCopy[locale].removeCompanion}
+        </button>
+      )}
+    </div>
   );
 }
 

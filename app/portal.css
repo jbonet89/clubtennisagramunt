@@ -712,3 +712,13 @@
     display: none;
   }
 }
+.booking-access-notice {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  line-height: 1.5;
+}
+.booking-access-notice p {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+}

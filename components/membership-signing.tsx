@@ -98,9 +98,8 @@ function SignaturePad({ label, locale, onChange }: {
   );
 }
 
-export function MembershipSigning({ locale, email, debit, junior, today, onBirthDate, onMember, onGuardian }: {
-  locale: Locale; email?: string; debit: boolean; junior: boolean; today: string;
-  onBirthDate: (value: string) => void;
+export function MembershipSigning({ locale, email, debit, junior, onMember, onGuardian }: {
+  locale: Locale; email?: string; debit: boolean; junior: boolean;
   onMember: (value: string) => void; onGuardian: (value: string) => void;
 }) {
   const t = copy[locale];
@@ -109,11 +108,9 @@ export function MembershipSigning({ locale, email, debit, junior, today, onBirth
       <fieldset>
         <legend>{t.member}</legend>
         <div className="membership-form-grid">
-          {memberPdfFields.filter((name) => name !== "phone").map((name, index) => (
-            <label key={name}>{t.fields[index]}<input name={name} required maxLength={name === "birthDate" ? 10 : 75}
-              type={name === "email" ? "email" : name === "birthDate" ? "date" : "text"}
-              max={name === "birthDate" ? today : undefined}
-              onChange={name === "birthDate" ? (event) => onBirthDate(event.target.value) : undefined}
+          {memberPdfFields.map((name, index) => name === "birthDate" || name === "phone" ? null : (
+            <label key={name}>{t.fields[index]}<input name={name} required maxLength={75}
+              type={name === "email" ? "email" : "text"}
               defaultValue={name === "email" ? email : undefined} /></label>
           ))}
         </div>
