@@ -134,8 +134,8 @@ test("navegació, reserves i esdeveniments", async ({
   await expect(actions.getByRole("link", { name: "Fes-te soci" })).toHaveAttribute("href", "#tarifes");
   await expect(page.getByRole("heading", { name: "Propers esdeveniments" })).toBeVisible();
   const location = page.getByRole("region", { name: "Instal·lacions del Club Tennis Agramunt" });
-  await expect(location.locator('iframe[title="Mapa del Club Tennis Agramunt"]')).toHaveAttribute("src", /google\.com\/maps\?.*output=embed/);
-  await expect(location.getByRole("link", { name: "Google Maps" })).toHaveAttribute("href", /\/maps\/dir\/\?api=1&destination=Club/);
+  await expect(location.locator('iframe[title="Mapa del Club Tennis Agramunt"]')).toHaveAttribute("src", /google\.com\/maps\?q=41\.78356%2C1\.10351&.*output=embed/);
+  await expect(location.getByRole("link", { name: "Google Maps" })).toHaveAttribute("href", /\/maps\/dir\/\?api=1&destination=41\.78356%2C1\.10351/);
   await expect(location.getByText("Carretera de Cervera, 10 · Agramunt")).toBeVisible();
   await expect(page.locator(".archive-note")).toHaveCount(0);
   await expect(page.locator('meta[name="viewport"]')).not.toHaveAttribute(

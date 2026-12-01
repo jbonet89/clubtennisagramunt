@@ -15,7 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 const origin = "https://clubtennisagramunt.vercel.app";
 const clubEmail = "clubtennisagramunt1974@gmail.com";
-const clubLocation = encodeURIComponent("Club Tennis Agramunt, Carretera de Cervera 10, Agramunt");
+const clubLocation = encodeURIComponent("41.78356,1.10351");
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
