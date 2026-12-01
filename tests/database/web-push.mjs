@@ -10,6 +10,8 @@ const origin = "https://club.example";
 const endpoint = "https://fcm.googleapis.com/fcm/send/sample";
 const migration = new URL("../../supabase/migrations/20261129183438_web_push_notifications.sql", import.meta.url);
 const backendMigration = new URL("../../supabase/migrations/20261129192015_scope_web_push_backend.sql", import.meta.url);
+const reminderMigration = new URL("../../supabase/migrations/20261201101535_booking_push_reminders.sql", import.meta.url);
+const participantsMigration = new URL("../../supabase/migrations/20261127220225_shared_booking_results.sql", import.meta.url);
 
 try {
   await db.exec(`
@@ -93,6 +95,61 @@ try {
   await signIn(member);
   assert.deepEqual(await call("status", device), { enabled: false });
   console.log("Web Push SQL: private subscriptions, scoped backend proof, operator permissions, cooldown and device ownership passed.");
+
+  await db.exec("reset role");
+  await db.exec(`
+    create table public.courts (id int primary key, name text not null);
+    create table public.bookings (id uuid primary key default gen_random_uuid(), court_id int, user_id uuid,
+      participants jsonb, start_time timestamptz, status text);
+    insert into public.courts values (1, 'Pista 1');
+  `);
+  await db.exec(readFileSync(participantsMigration, "utf8").split(/\r?\n\r?\n/)[0]);
+  await db.exec(readFileSync(reminderMigration, "utf8"));
+  const setReminder = (minutes, onlyIfUnset = false, enable = null, address = endpoint) => db.query(
+    "select public.set_booking_push_preference($1, $2, $3, $4, $5::smallint, $6, $7)",
+    [token, origin, address, device.vapid_key, minutes, onlyIfUnset, enable],
+  );
+  const secondEndpoint = endpoint + "-second";
+  await signIn(member);
+  await setReminder(60, false, device);
+  await setReminder(30, true);
+  await signIn(other);
+  await setReminder(0); // A member cannot change another member's device.
+  await setReminder(30, false, device, secondEndpoint);
+  await db.exec("reset role");
+  await db.query(`
+    insert into public.bookings (court_id, user_id, participants, start_time, status) values
+      (1, $1, jsonb_build_array(jsonb_build_object('kind', 'member', 'member_id', $2::uuid)), now() + interval '45 min', 'confirmed'),
+      (1, $2, '[]', now() + interval '20 min', 'confirmed'),
+      (1, $1, '[]', now() + interval '20 min', 'cancelled'),
+      (1, $1, '[]', now() - interval '1 min', 'confirmed')
+  `, [member, other]);
+  const claimId = "20000000-0000-4000-8000-000000000001";
+  const nextClaim = "20000000-0000-4000-8000-000000000002";
+  const run = (id, proof = token, site = origin) => db.query(
+    "select * from public.claim_booking_push_reminders($1, $2, $3, $4)", [proof, site, device.vapid_key, id],
+  );
+  await db.exec("set role anon");
+  await assert.rejects(run(claimId, "x".repeat(43)), { code: "42501" });
+  assert.equal((await run(claimId, token, "https://preview.example")).rows.length, 0);
+  const due = (await run(claimId)).rows;
+  assert.deepEqual(due.map(row => row.endpoint).sort(), [endpoint, secondEndpoint].sort());
+  assert.ok(due.every(row => row.court_name === "Pista 1" && row.locale === "es"));
+  assert.equal((await run(nextClaim)).rows.length, 0);
+  await db.query("select public.complete_booking_push_reminders($1, $2, $3)", [
+    token, claimId, [due.find(row => row.endpoint === endpoint).id],
+  ]);
+  await db.exec("reset role");
+  await db.exec("update booking_jobs.reminder_deliveries set retry_after = now() - interval '1 sec'");
+  await db.exec("set role anon");
+  assert.deepEqual((await run(nextClaim)).rows.map(row => row.endpoint), [secondEndpoint]);
+  await signIn(other);
+  await setReminder(0, false, null, secondEndpoint);
+  await db.exec("reset role");
+  await db.exec("update booking_jobs.reminder_deliveries set retry_after = now() - interval '1 sec'");
+  await db.exec("set role anon");
+  assert.equal((await run(claimId)).rows.length, 0);
+  console.log("Booking push SQL: timing, opt-out, cancellation, origin, ownership, leases and deduplication passed.");
 } finally {
   await db.close();
 }

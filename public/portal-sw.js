@@ -3,7 +3,7 @@ const connectionNotice = {
   es: ["Sin conexión", "Conéctate a Internet para acceder al área de socios."],
   en: ["You’re offline", "Connect to the internet to access the member area."],
 };
-const memberNotificationPath = /^\/(ca|es|en)\/socis(?:\?section=matches&booking=[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}&revision=\d+#match-result)?$/i;
+const memberNotificationPath = /^\/(ca|es|en)\/socis(?:\?section=matches&booking=[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}&revision=\d+#match-result|\?section=bookings#booking-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -24,13 +24,20 @@ self.addEventListener("push", (event) => {
       typeof message.url !== "string" ||
       !memberNotificationPath.test(message.url)) return;
 
+  const tag = notificationTag(message.url);
   event.waitUntil(self.registration.showNotification(message.title, {
     body: message.body,
     icon: "/pwa/cta-192.png",
-    ...(message.url.includes("?") ? { tag: message.url.split("&revision=")[0] } : {}),
+    ...(tag ? { tag } : {}),
     data: { url: message.url },
   }));
 });
+
+function notificationTag(path) {
+  const booking = path.split("#booking-")[1];
+  if (booking) return booking + ":reminder";
+  if (path.includes("?")) return path.split("&revision=")[0];
+}
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

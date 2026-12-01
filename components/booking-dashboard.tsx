@@ -418,7 +418,7 @@ export function BookingDashboard({
         {section === "account" && !active && membership && (
           <><MembershipOnboarding locale={locale} initial={membership} profile={profile}/><div className="enrolment-account-actions"><Button variant="outline" onClick={logout} disabled={Boolean(busy)}><LogOut size={15} aria-hidden="true"/>{copy.logout}</Button></div></>
         )}
-        {section === "account" && !active && notifications?.canTest && <MemberPush locale={locale} {...notifications} />}
+        {section === "account" && !active && notifications?.canTest && <MemberPush userId={profile.id} locale={locale} {...notifications} />}
         {section === "account" && active && (
           <MemberAccount profile={profile} locale={locale} copy={copy} tab={accountTab} notifications={notifications}>
             {currentPermission && <BookingAccessNotice permission={currentPermission} locale={locale} />}
@@ -665,6 +665,7 @@ export function BookingDashboard({
                     <article
                       className="booking-card"
                       key={booking.id}
+                      id={`booking-${booking.id}`}
                       data-testid={`booking-${booking.id}`}
                     >
                       <div>

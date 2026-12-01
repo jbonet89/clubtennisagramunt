@@ -4,10 +4,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "./ui/button";
 import { pushCopy, type PushError } from "@/messages/push";
 import type { Locale } from "@/i18n/routing";
-import { pushRequest, subscriptionsPath, webPushSupport } from "@/lib/web-push-browser";
+import { bookingReminderMinutes, pushRequest, subscriptionsPath, webPushSupport } from "@/lib/web-push-browser";
 
-export function MemberPush({ locale, publicKey, canTest }: {
+export function MemberPush({ locale, publicKey, canTest, userId }: {
   locale: Locale;
+  userId: string;
   publicKey?: string;
   canTest: boolean;
 }) {
@@ -98,6 +99,7 @@ export function MemberPush({ locale, publicKey, canTest }: {
         ...subscription.toJSON(),
         action: "enable",
         locale,
+        reminderMinutes: bookingReminderMinutes(userId),
       });
       if (error) {
         setDeviceError(error);

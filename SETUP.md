@@ -100,6 +100,15 @@ por usuario y dominio. Para el envío manual basta el alojamiento actual y el
 servicio push del navegador. El resultado indica cuántos envíos ha aceptado el
 proveedor. La recepción se comprueba en el dispositivo.
 
+Para los recordatorios automáticos de reservas, aplica las migraciones
+`booking_push_reminders` y `booking_push_scheduler`. Configura el mismo secreto
+aleatorio como `BOOKING_REMINDER_CRON_SECRET` en Vercel y
+`booking_reminder_job_secret` en Supabase Vault. Guarda también en Vault
+`booking_reminder_job_url` con la URL HTTPS de producción terminada en
+`/api/jobs/booking-reminders`. El trabajo `booking-push-reminders` se ejecuta
+cada minuto. Las preferencias de los dispositivos ya suscritos se sincronizan
+la próxima vez que abran el portal.
+
 ## 6. Integraciones pendientes
 
 Mantén `SMART_LOCK_PROVIDER=mock` y `PLAYTOMIC_SANDBOX=true` hasta disponer

@@ -8,6 +8,7 @@ import { buttonVariants } from "./ui/button";
 import { activityCopy } from "@/messages/activity";
 import { accountCopy } from "@/messages/account";
 import { bookingReminderTag, claimBookingReminder } from "@/lib/booking-reminders";
+import { bookingReminderMinutes, syncBookingReminder } from "@/lib/web-push-browser";
 import type { Locale } from "@/i18n/routing";
 import { formatCourtName, type Booking } from "@/lib/bookings";
 type Score = {
@@ -301,19 +302,6 @@ export function MemberActivity({ bookings, userId, locale = "ca", initialBooking
  </div>;
 }
 
-async function showBookingNotification(options: NotificationOptions) {
-  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-
-  try {
-    const registration = await navigator.serviceWorker?.getRegistration();
-    if (registration?.active) {
-      await registration.showNotification("Club Tennis Agramunt", options);
-    }
-  } catch {
-    // The in-page reminder remains visible if the browser rejects the notification.
-  }
-}
-
 async function closeBookingNotification(tag: string, bookingId: string) {
   try {
     const registration = await navigator.serviceWorker?.getRegistration();
@@ -338,16 +326,16 @@ export function BookingReminders({ bookings, userId, locale }: {
   const labels = accountCopy[locale];
 
   useEffect(() => {
+    // Import the saved device setting for subscriptions created before push reminders.
+    void syncBookingReminder(bookingReminderMinutes(userId), true).catch(() => {});
+  }, [userId]);
+
+  useEffect(() => {
     let cancelled = false;
 
     function check() {
       if (cancelled) return;
-      let minutes = 30;
-      try {
-        minutes = Number(localStorage.getItem("cta-reminder-" + userId) ?? 30);
-      } catch {
-        // Use the default when the browser blocks access to local storage.
-      }
+      const minutes = bookingReminderMinutes(userId);
 
       const now = Date.now();
       const active = new Set<string>();
@@ -374,7 +362,6 @@ export function BookingReminders({ bookings, userId, locale }: {
         });
         const text = labels.reminderNotice(formatCourtName(booking.court_name, locale), start);
         newNotices.push({ tag, bookingId: booking.id, text });
-        void showBookingNotification({ body: text, tag });
       }
       setNotices((current) => {
         const visible = current.filter((notice) => active.has(notice.tag));
@@ -443,7 +430,7 @@ export function CalendarReminder({
   label: string;
 }) {
   function downloadReminder() {
-    const minutes = Number(localStorage.getItem("cta-reminder-" + userId) ?? 30);
+    const minutes = bookingReminderMinutes(userId);
     const stamp = (date: string) =>
       new Date(date).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     const text = [

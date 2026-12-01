@@ -84,3 +84,13 @@ test("a match result notification navigates the open portal to that match", asyn
   assert.deepEqual(worker.calls.focused, [origin + url]);
   assert.deepEqual(worker.calls.open, []);
 });
+
+test("a booking reminder is displayed and opens the booking with no portal window", async () => {
+  const worker = loadWorker();
+  const booking = "10000000-0000-4000-8000-000000000001";
+  const url = "/es/socis?section=bookings#booking-" + booking;
+  await worker.push({ ...message, url });
+  assert.equal(worker.calls.notification.options.tag, booking + ":reminder");
+  await worker.click(url);
+  assert.deepEqual(worker.calls.open, [origin + url]);
+});
