@@ -3,7 +3,7 @@ import Image from "next/image";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { IconArrowUp, IconArrowUpRight as ArrowUpRight, IconMapPin as MapPin } from "@tabler/icons-react";
+import { IconArrowUp, IconMapPin as MapPin } from "@tabler/icons-react";
 import { routing } from "@/i18n/routing";
 import { SiteHeader } from "@/components/site-header";
 import { CourtPhoto } from "@/components/court-photo";
@@ -14,6 +14,8 @@ import { CourtSelector } from "@/components/court-selector";
 import { buttonVariants } from "@/components/ui/button";
 
 const origin = "https://clubtennisagramunt.vercel.app";
+const clubEmail = "clubtennisagramunt1974@gmail.com";
+const clubLocation = encodeURIComponent("Club Tennis Agramunt, Carretera de Cervera 10, Agramunt");
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -69,6 +71,8 @@ export default async function Home({ params }: Props) {
     club: t("nav.club"),
     history: t("nav.history"),
     contact: t("nav.contact"),
+    events: t("nav.events"),
+    rates: t("nav.rates"),
     join: t("nav.join"),
     language: t("nav.language"),
     open: t("nav.open"),
@@ -88,11 +92,10 @@ export default async function Home({ params }: Props) {
     quickBody: t("courts.quickBody"),
     duration: t("courts.duration"),
     member: t("courts.member"),
-    ask: t("courts.ask"),
+    reserve: t("hero.primary"),
     notice: t("courts.notice"),
     illustration: t("courts.illustration"),
   };
-  const guestMail = `mailto:clubtennisagramunt1974@gmail.com?subject=${encodeURIComponent(t("contact.guestSubject"))}`;
   return (
     <>
       <SiteHeader locale={locale} labels={nav} />
@@ -113,9 +116,8 @@ export default async function Home({ params }: Props) {
               >
                 {t("hero.primary")}
               </Link>
-              <a className="hero-secondary" href="#tarifes">
-                {t("hero.secondary")}
-                <ArrowUpRight size={18} aria-hidden="true" />
+              <a className={buttonVariants({ variant: "white" })} href="#tarifes">
+                {nav.join}
               </a>
             </div>
           </div>
@@ -135,7 +137,6 @@ export default async function Home({ params }: Props) {
             <p className="section-intro">{t("courts.intro")}</p>
           </div>
           <CourtSelector labels={courtLabels} />
-          <p className="guest-booking"><a className="text-link" href={guestMail}>{t("contact.guest")}</a> {t("contact.guestNote")}</p>
         </section>
         <div className="home-story">
           <section
@@ -196,45 +197,52 @@ export default async function Home({ params }: Props) {
           </section>
           <UpcomingEvents locale={locale} />
         </div>
-        <MembershipRates locale={locale} join={t("nav.join")} />
-        <section
-          id="contact"
-          className="contact-section section"
-          aria-labelledby="contact-title"
-        >
-          <div>
-            <h2 id="contact-title">{t("contact.title")}</h2>
+        <section id="contact" className="membership-section" aria-labelledby="contact-title">
+          <div className="membership-welcome">
+            <div className="section membership-welcome-inner">
+              <h2 id="contact-title">{t("contact.title")}</h2>
+              <div className="membership-welcome-copy">
+                <p>{t("contact.body")}</p>
+                <a className={buttonVariants({ variant: "white" })} href="#tarifes">
+                  {nav.join}
+                </a>
+              </div>
+            </div>
           </div>
-          <div className="contact-copy">
-            <p>{t("contact.body")}</p>
-            <a
-              className={buttonVariants({ variant: "secondary" })}
-              href="#tarifes"
-            >
-              {t("contact.join")}
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-            <a
-              className="contact-email"
-              href="mailto:clubtennisagramunt1974@gmail.com"
-            >
-              clubtennisagramunt1974@gmail.com
-            </a>
-          </div>
-          <div className="contact-location">
-            <p>
-              <MapPin size={18} aria-hidden="true" />
-              {t("contact.address")}
-            </p>
-            <a
-              className="text-link"
-              href="https://www.google.com/maps/search/?api=1&query=Club+Tennis+Agramunt+Carretera+de+Cervera+10"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t("contact.directions")}
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
+          <MembershipRates locale={locale} join={nav.join} />
+        </section>
+
+        <section id="ubicacio" className="location-section" aria-labelledby="location-title">
+          <div className="section location-inner">
+            <h2 id="location-title">{t("contact.locationTitle")}</h2>
+            <div className="location-layout">
+              <iframe
+                className="club-map"
+                src={`https://www.google.com/maps?q=${clubLocation}&t=k&z=17&hl=${locale}&output=embed`}
+                title={t("contact.mapTitle")}
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+              <div className="location-info">
+                <h3>{t("contact.directions")}</h3>
+                <address>
+                  <MapPin size={20} aria-hidden="true" />
+                  {t("contact.address")}
+                </address>
+                <a
+                  className={buttonVariants()}
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${clubLocation}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Google Maps
+                </a>
+                <a className="location-email" href={`mailto:${clubEmail}`}>
+                  {clubEmail}
+                </a>
+              </div>
+            </div>
           </div>
         </section>
       </main>

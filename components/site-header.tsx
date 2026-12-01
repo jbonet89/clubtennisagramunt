@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { IconArrowUpRight as ArrowUpRight, IconMenu2 as Menu, IconX as X } from "@tabler/icons-react";
+import { IconChevronDown, IconMenu2 as Menu, IconX as X } from "@tabler/icons-react";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,6 +13,8 @@ type Labels = {
   club: string;
   history: string;
   contact: string;
+  events: string;
+  rates: string;
   join: string;
   language: string;
   open: string;
@@ -20,6 +22,8 @@ type Labels = {
   home: string;
   access: string;
 };
+
+const languageNames = { ca: "Català", es: "Castellano", en: "English" } satisfies Record<Locale, string>;
 
 export function SiteHeader({
   locale,
@@ -33,7 +37,8 @@ export function SiteHeader({
     ["courts", labels.courts],
     ["club", labels.club],
     ["history", labels.history],
-    ["contact", labels.contact],
+    ["events", labels.events],
+    ["tarifes", labels.rates],
   ];
   return (
     <>
@@ -57,55 +62,67 @@ export function SiteHeader({
             </span>
           </Link>
           <nav className="desktop-nav" aria-label="Club">
-            {links.slice(0, 3).map(([id, label]) => (
+            {links.map(([id, label]) => (
               <a key={id} href={`#${id}`}>
                 {label}
               </a>
             ))}
-            <Link href="/socis">{labels.access}</Link>
           </nav>
+          <Button
+            variant="outline"
+            size="icon"
+            className="menu-toggle"
+            aria-label={open ? labels.close : labels.open}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? (
+              <X size={19} aria-hidden="true" />
+            ) : (
+              <Menu size={19} aria-hidden="true" />
+            )}
+          </Button>
           <div className="header-actions">
-            <nav className="language-nav" aria-label={labels.language}>
-              {routing.locales.map((language) => (
-                <a
-                  key={language}
-                  href={`/${language}`}
-                  lang={language}
-                  hrefLang={language}
-                  aria-current={locale === language ? "page" : undefined}
-                  aria-label={
-                    { ca: "Català", es: "Castellano", en: "English" }[language]
-                  }
-                >
-                  {language.toUpperCase()}
-                </a>
-              ))}
-            </nav>
-            <Link
-              className={buttonVariants({
-                size: "sm",
-                className: "header-join",
-              })}
-              href="/#tarifes"
+            <details
+              className="language-picker"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && event.currentTarget.open) {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
             >
-              {labels.join}
-              <ArrowUpRight size={15} aria-hidden="true" />
+              <summary aria-label={`${labels.language}: ${languageNames[locale]}`}>
+                <Image src={`/images/flags/${locale}.svg`} alt="" width={18} height={12} loading="eager" />
+                <span lang={locale}>{languageNames[locale]}</span>
+                <IconChevronDown size={14} aria-hidden="true" />
+              </summary>
+              <ul>
+                {routing.locales.map((language) => (
+                  <li key={language}>
+                    <a
+                      href={`/${language}`}
+                      lang={language}
+                      hrefLang={language}
+                      aria-current={locale === language ? "page" : undefined}
+                    >
+                      <Image src={`/images/flags/${language}.svg`} alt="" width={18} height={12} loading="eager" />
+                      {languageNames[language]}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+            <Link className={buttonVariants({ variant: "outline", size: "sm", className: "header-access" })} href="/socis">
+              {labels.access}
             </Link>
-            <Button
-              variant="outline"
-              size="icon"
-              className="menu-toggle"
-              aria-label={open ? labels.close : labels.open}
-              aria-expanded={open}
-              aria-controls="mobile-menu"
-              onClick={() => setOpen(!open)}
-            >
-              {open ? (
-                <X size={19} aria-hidden="true" />
-              ) : (
-                <Menu size={19} aria-hidden="true" />
-              )}
-            </Button>
+            <a className={buttonVariants({ variant: "white", size: "sm", className: "header-join" })} href="#tarifes">
+              {labels.join}
+            </a>
           </div>
         </div>
         {open ? (
@@ -114,14 +131,9 @@ export function SiteHeader({
             className="mobile-menu"
             aria-label="Club mobile"
           >
-            <Link href="/socis" onClick={() => setOpen(false)}>
-              {labels.access}
-              <ArrowUpRight size={20} aria-hidden="true" />
-            </Link>
-            {links.map(([id, label]) => (
+            {[...links, ["contact", labels.contact]].map(([id, label]) => (
               <a key={id} href={`#${id}`} onClick={() => setOpen(false)}>
                 {label}
-                <ArrowUpRight size={20} aria-hidden="true" />
               </a>
             ))}
           </nav>

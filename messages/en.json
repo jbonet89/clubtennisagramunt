@@ -9,6 +9,8 @@
     "club": "The club",
     "history": "Our story",
     "contact": "Contact",
+    "events": "Events",
+    "rates": "Rates",
     "join": "Become a member",
     "language": "Language",
     "open": "Open menu",
@@ -76,6 +78,8 @@
     "guestSubject": "Guest court availability enquiry",
     "guestNote": "For now, booking enquiries are handled by email.",
     "address": "Carretera de Cervera, 10 · Agramunt",
+    "locationTitle": "Club Tennis Agramunt facilities",
+    "mapTitle": "Map of Club Tennis Agramunt",
     "directions": "Get directions"
   },
   "footer": {

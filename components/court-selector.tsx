@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { IconArrowUpRight as ArrowUpRight, IconClock as Clock3, IconKey as KeyRound } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
+import { IconClock as Clock3, IconKey as KeyRound } from "@tabler/icons-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { CourtPhoto } from "./court-photo";
 import { Link } from "@/i18n/navigation";
 
@@ -18,7 +18,7 @@ type Labels = {
   quickBody: string;
   duration: string;
   member: string;
-  ask: string;
+  reserve: string;
   notice: string;
   illustration: string;
 };
@@ -77,9 +77,8 @@ export function CourtSelector({ labels }: { labels: Labels }) {
             {labels.member}
           </li>
         </ul>
-        <Link className="text-link" href="/socis">
-          {labels.ask}
-          <ArrowUpRight size={20} aria-hidden="true" />
+        <Link className={buttonVariants()} href="/socis">
+          {labels.reserve}
         </Link>
         <p className="booking-notice">{labels.notice}</p>
       </div>

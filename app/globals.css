@@ -86,7 +86,7 @@ button:focus-visible,
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 28px;
+  gap: 20px;
 }
 .brand {
   display: flex;
@@ -111,8 +111,9 @@ button:focus-visible,
 }
 .desktop-nav {
   display: flex;
-  gap: 30px;
+  gap: clamp(12px, 1.65vw, 24px);
   font-size: 13px;
+  white-space: nowrap;
 }
 .desktop-nav a:hover {
   color: var(--primary);
@@ -120,7 +121,60 @@ button:focus-visible,
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 12px;
+}
+.language-picker {
+  position: relative;
+  font-size: 13px;
+}
+.language-picker summary,
+.language-picker a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+.language-picker summary {
+  list-style: none;
+  cursor: pointer;
+}
+.language-picker summary::-webkit-details-marker {
+  display: none;
+}
+.language-picker summary:focus-visible {
+  outline: 3px solid #739d09;
+  outline-offset: 3px;
+}
+.language-picker img {
+  object-fit: cover;
+}
+.language-picker img,
+.language-picker svg {
+  flex-shrink: 0;
+}
+.language-picker[open] summary svg {
+  rotate: 180deg;
+}
+.language-picker ul {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 4px) auto auto 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.language-picker a:hover,
+.language-picker a[aria-current] {
+  background: var(--muted);
+}
+.language-picker a[aria-current] {
+  font-weight: 600;
 }
 .language-nav {
   display: flex;
@@ -188,15 +242,6 @@ h1 span {
   align-items: center;
   gap: 24px;
   margin-top: 32px;
-}
-.hero-secondary {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-}
-.hero-secondary:hover {
-  color: #d6ee66;
 }
 .hero-footnote {
   display: flex;
@@ -336,9 +381,19 @@ h2 {
   color: #526079;
   padding-bottom: 5px;
 }
-.rates-section h2 {
+.membership-section {
+  background: var(--home-paper);
+}
+.section.rates-section,
+.section.location-inner {
+  padding-block: clamp(40px, 6vw, 88px);
+}
+.rates-section > h3 {
+  margin: 0 0 clamp(24px, 4vw, 48px);
+  color: var(--primary);
+  font-size: clamp(30px, 4vw, 56px);
+  font-weight: 500;
   letter-spacing: -0.035em;
-  margin: 0 0 clamp(24px, 4vw, 52px);
 }
 .rate-grid {
   display: grid;
@@ -354,7 +409,8 @@ h2 {
   padding: clamp(18px, 2.5vw, 34px);
   background: white;
 }
-.rate-item h3 {
+.rate-item h4 {
+  color: var(--foreground);
   font-size: 1.25rem;
   font-weight: 650;
   line-height: 1.2;
@@ -418,8 +474,18 @@ h2 {
   }
 }
 @media (max-width: 430px) {
-  .rate-grid, .rates-special .rate-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .rate-item {
+    padding: 12px;
+  }
+  .rate-item h4 {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  .rate-item .rate-link {
+    height: auto;
+    max-width: 100%;
+    padding: 8px 12px;
+    text-align: center;
   }
 }
 .court-explorer {
@@ -643,58 +709,90 @@ h2 {
   color: #526079;
   max-width: 350px;
 }
-.contact-section {
-  background: #16449a;
+.membership-welcome {
+  background: #10369b;
   color: white;
-  max-width: none;
+}
+.section.membership-welcome-inner {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 60px 100px;
-  padding-left: max(5vw, calc((100vw - 1296px) / 2));
-  padding-right: max(5vw, calc((100vw - 1296px) / 2));
-}
-.contact-section h2 {
-  font-size: clamp(62px, 7vw, 108px);
-  color: #d6ee66;
-}
-.contact-copy > p:first-child {
-  font-size: 16px;
-  line-height: 1.9;
-  max-width: 430px;
-  color: #e1e9f7;
-  margin-bottom: 28px;
-}
-.guest-link {
-  display: flex;
-  max-width: 340px;
-  margin-top: 22px;
-}
-.contact-note {
-  font-size: 11px;
-  color: #e1e9f7;
-  margin-top: 12px;
-  line-height: 1.6;
-}
-.contact-email {
-  display: inline-block;
-  font-size: 12px;
-  margin-top: 28px;
-  word-break: break-word;
-}
-.contact-location {
-  grid-column: 1/-1;
-  border-top: 1px solid #ffffff38;
-  padding-top: 24px;
-  display: flex;
-  justify-content: space-between;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
   align-items: center;
+  gap: 32px 64px;
+  padding-block: clamp(36px, 6vw, 88px);
+}
+.membership-welcome h2 {
+  margin: 0;
+  color: var(--secondary);
+  font-size: clamp(48px, 7vw, 90px);
+  letter-spacing: -0.04em;
+}
+.membership-welcome-copy > p {
+  max-width: 44ch;
+  margin: 0 0 24px;
+  line-height: 1.65;
+}
+.location-section {
+  background: #f0eee7;
+}
+.location-inner h2 {
+  margin: 0 0 24px;
+  font-size: clamp(28px, 3.8vw, 52px);
+  letter-spacing: -0.035em;
+}
+.location-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   gap: 20px;
 }
-.contact-location p {
-  font-size: 12px;
+.club-map {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 35vw, 480px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+.location-info {
+  align-self: stretch;
+  padding: clamp(20px, 3vw, 40px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: white;
+}
+.location-info h3 {
+  margin: 0 0 16px;
+  font-size: clamp(20px, 2vw, 26px);
+}
+.location-info address {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-style: normal;
+  line-height: 1.5;
+}
+.location-info address svg {
+  flex: none;
+  color: var(--primary);
+}
+.location-email {
+  display: block;
+  margin-top: 24px;
+  color: var(--primary);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .section.membership-welcome-inner,
+  .location-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .club-map {
+    height: 320px;
+  }
 }
 .site-footer {
   padding: 38px 5vw;
@@ -737,9 +835,6 @@ h2 {
   .hero-links {
     gap: 18px;
   }
-  .hero-secondary {
-    font-size: 12px;
-  }
   .explorer-content {
     padding: 30px;
   }
@@ -753,16 +848,16 @@ h2 {
     gap: 60px;
   }
 }
-@media (max-width: 850px) {
+@media (max-width: 1120px) {
   .header-inner {
     height: 78px;
   }
-  .desktop-nav,
-  .header-join {
+  .desktop-nav {
     display: none;
   }
   .menu-toggle {
     display: inline-flex;
+    order: 1;
   }
   .mobile-menu {
     display: grid;
@@ -776,6 +871,8 @@ h2 {
     border-bottom: 1px solid var(--border);
     font-size: 18px;
   }
+}
+@media (max-width: 850px) {
   .hero {
     grid-template-columns: 1fr 1fr;
     min-height: 590px;
@@ -835,15 +932,14 @@ h2 {
   .archive-photo {
     min-height: 290px;
   }
-  .contact-section {
-    gap: 55px;
-  }
 }
 @media (max-width: 600px) {
   .header-inner {
-    padding: 0 20px;
-    height: 74px;
-    gap: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+    padding: 8px 12px;
+    gap: 4px 12px;
   }
   .brand img {
     width: 62px;
@@ -859,7 +955,24 @@ h2 {
     gap: 6px;
   }
   .header-actions {
-    gap: 10px;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    gap: 4px;
+    order: 2;
+  }
+  .header-actions :is(.header-access, .header-join) {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .language-picker {
+    font-size: 12px;
+  }
+  .language-picker summary {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  html:has(.home-hero) {
+    scroll-padding-top: 118px;
   }
   .language-nav a {
     min-width: 27px;
@@ -1013,26 +1126,6 @@ h2 {
   .timeline-year {
     font-size: 40px;
   }
-  .contact-section {
-    display: block;
-  }
-  .contact-section h2 {
-    font-size: 68px;
-  }
-  .contact-copy {
-    margin-top: 32px;
-  }
-  .contact-copy > p:first-child {
-    font-size: 15px;
-  }
-  .contact-location {
-    margin-top: 38px;
-    padding-top: 24px;
-    flex-wrap: wrap;
-  }
-  .contact-location p {
-    font-size: 11px;
-  }
   .site-footer {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1103,15 +1196,10 @@ html:has(.home-hero) {
 }
 
 .home-hero h1 span,
-.home-hero .hero-intro,
-.home-hero .hero-secondary:hover {
+.home-hero .hero-intro {
   color: inherit;
 }
 
-.home-hero .hero-secondary {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 
 .home-hero .hero-links {
   gap: 14px 22px;
@@ -1147,9 +1235,6 @@ html:has(.home-hero) {
   font-size: 0.875rem;
 }
 
-.guest-booking {
-  margin-top: 20px;
-}
 
 .home-story {
   background: var(--home-paper);
@@ -1199,7 +1284,7 @@ html:has(.home-hero) {
 
   body:has(.home-hero) :is(.header-inner, .site-footer),
   .home-hero .hero-copy,
-  .home-hero ~ :is(.courts-section, .contact-section),
+  .home-hero ~ .courts-section,
   .home-story :is(.club-section, .history-section) {
     max-width: none;
     padding-inline: var(--home-gutter);

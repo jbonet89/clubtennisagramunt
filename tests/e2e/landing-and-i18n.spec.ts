@@ -9,14 +9,19 @@ test("el català és el predeterminat, també amb navegador anglès", async ({
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "El tennis",
   );
+  await page.locator(".language-picker summary").press("Enter");
   await expect(
     page.getByRole("link", { name: "Català", exact: true }),
   ).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".language-picker li img")).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".language-picker")).not.toHaveAttribute("open", "");
 });
 
 test("canvi complet CA → ES → EN → CA", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/");
+  await page.locator(".language-picker summary").click();
   await page.getByRole("link", { name: "Castellano", exact: true }).click();
   await expect(page).toHaveURL(/\/es$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
@@ -24,6 +29,7 @@ test("canvi complet CA → ES → EN → CA", async ({ page }) => {
     "El tenis",
   );
   await expect(page).toHaveTitle(/El tenis nos une/);
+  await page.locator(".language-picker summary").click();
   await page.getByRole("link", { name: "English", exact: true }).click();
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -33,6 +39,7 @@ test("canvi complet CA → ES → EN → CA", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "There's a place for you." }),
   ).toBeVisible();
+  await page.locator(".language-picker summary").click();
   await page.getByRole("link", { name: "Català", exact: true }).click();
   await expect(page).toHaveURL(/\/ca$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ca");
@@ -85,7 +92,7 @@ test("el selector canvia Quick i terra batuda amb teclat", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("navegació, consulta per correu i esdeveniments", async ({
+test("navegació, reserves i esdeveniments", async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];
@@ -97,12 +104,18 @@ test("navegació, consulta per correu i esdeveniments", async ({
     await expect(
       page.getByRole("button", { name: "Tanca el menú" }),
     ).toHaveAttribute("aria-expanded", "true");
+    const nav = page.locator("#mobile-menu");
+    await expect(nav.getByRole("link", { name: "Esdeveniments" })).toHaveAttribute("href", "#events");
+    await expect(nav.getByRole("link", { name: "Tarifes", exact: true })).toHaveAttribute("href", "#tarifes");
     await page
       .locator("#mobile-menu")
       .getByRole("link", { name: "Les pistes" })
       .click();
     await expect(page.locator("#mobile-menu")).toHaveCount(0);
   } else {
+    const nav = page.locator(".desktop-nav");
+    await expect(nav.getByRole("link", { name: "Esdeveniments" })).toHaveAttribute("href", "#events");
+    await expect(nav.getByRole("link", { name: "Tarifes", exact: true })).toHaveAttribute("href", "#tarifes");
     await page
       .locator(".desktop-nav")
       .getByRole("link", { name: "Les pistes" })
@@ -110,15 +123,20 @@ test("navegació, consulta per correu i esdeveniments", async ({
   }
   await expect(page).toHaveURL(/#courts$/);
   await expect(page.locator(".booking-notice")).toContainText("socis actius");
-  const guest = page.getByRole("link", { name: "Reserva pista com a no soci" });
-  await expect(guest).toHaveAttribute(
-    "href",
-    /^mailto:clubtennisagramunt1974@gmail\.com\?subject=/,
-  );
-  await expect(
-    page.getByRole("link", { name: "Vull fer-me soci", exact: true }),
-  ).toHaveAttribute("href", /#tarifes$/);
+  await expect(page.getByRole("link", { name: "Reserva pista com a no soci" })).toHaveCount(0);
+  const booking = page.getByRole("link", { name: "Reserva pista", exact: true });
+  await expect(booking).toHaveCount(2);
+  await expect(booking.first()).toHaveAttribute("href", "/ca/socis");
+  await expect(booking.last()).toHaveAttribute("href", "/ca/socis");
+  expect(await booking.first().getAttribute("class")).toEqual(await booking.last().getAttribute("class"));
+  const actions = page.locator(".header-actions");
+  await expect(actions.getByRole("link", { name: "Àrea de socis" })).toBeVisible();
+  await expect(actions.getByRole("link", { name: "Fes-te soci" })).toHaveAttribute("href", "#tarifes");
   await expect(page.getByRole("heading", { name: "Propers esdeveniments" })).toBeVisible();
+  const location = page.getByRole("region", { name: "Instal·lacions del Club Tennis Agramunt" });
+  await expect(location.locator('iframe[title="Mapa del Club Tennis Agramunt"]')).toHaveAttribute("src", /google\.com\/maps\?.*output=embed/);
+  await expect(location.getByRole("link", { name: "Google Maps" })).toHaveAttribute("href", /\/maps\/dir\/\?api=1&destination=Club/);
+  await expect(location.getByText("Carretera de Cervera, 10 · Agramunt")).toBeVisible();
   await expect(page.locator(".archive-note")).toHaveCount(0);
   await expect(page.locator('meta[name="viewport"]')).not.toHaveAttribute(
     "content",
@@ -188,7 +206,9 @@ test("la portada mòbil mostra les dues accions sense cap capa al davant", async
   await expect(signup).toHaveAttribute("href", "#tarifes");
   await signup.click();
   await expect(page).toHaveURL(/#tarifes$/);
-  const rates = page.getByRole("region", { name: "Tarifes de soci" });
+  const membership = page.getByRole("region", { name: /Hi ha lloc per a tu/ });
+  const rates = membership.getByRole("region", { name: "Tarifes de soci" });
+  await expect(signup).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(rates.getByRole("heading", { name: "Kids", exact: true })).toBeVisible();
   await expect(rates.getByRole("heading", { name: "Soci simpatitzant" })).toBeHidden();
   await rates.getByText("Altres tarifes especials", { exact: true }).click();

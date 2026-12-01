@@ -9,6 +9,8 @@
     "club": "El club",
     "history": "La nostra història",
     "contact": "Contacte",
+    "events": "Esdeveniments",
+    "rates": "Tarifes",
     "join": "Fes-te soci",
     "language": "Idioma",
     "open": "Obre el menú",
@@ -76,6 +78,8 @@
     "guestSubject": "Consulta de disponibilitat de pista per a no soci",
     "guestNote": "De moment, les consultes de reserva es gestionen per correu.",
     "address": "Carretera de Cervera, 10 · Agramunt",
+    "locationTitle": "Instal·lacions del Club Tennis Agramunt",
+    "mapTitle": "Mapa del Club Tennis Agramunt",
     "directions": "Com arribar-hi"
   },
   "footer": {
