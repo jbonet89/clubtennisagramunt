@@ -131,7 +131,7 @@ test("navegació, reserves i esdeveniments", async ({
   expect(await booking.first().getAttribute("class")).toEqual(await booking.last().getAttribute("class"));
   const actions = page.locator(".header-actions");
   await expect(actions.getByRole("link", { name: "Àrea de socis" })).toBeVisible();
-  await expect(actions.getByRole("link", { name: "Fes-te soci" })).toHaveAttribute("href", "#tarifes");
+  await expect(actions.getByRole("link", { name: "Fes-te soci" })).toHaveAttribute("href", "/ca/acces?mode=signup");
   await expect(page.getByRole("heading", { name: "Propers esdeveniments" })).toBeVisible();
   const location = page.getByRole("region", { name: "Instal·lacions del Club Tennis Agramunt" });
   await expect(location.locator('iframe[title="Mapa del Club Tennis Agramunt"]')).toHaveAttribute("src", /google\.com\/maps\?q=41\.78356%2C1\.10351&.*output=embed/);

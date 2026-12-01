@@ -120,9 +120,12 @@ export function SiteHeader({
             <Link className={buttonVariants({ variant: "outline", size: "sm", className: "header-access" })} href="/socis">
               {labels.access}
             </Link>
-            <a className={buttonVariants({ variant: "white", size: "sm", className: "header-join" })} href="#tarifes">
+            <Link
+              className={buttonVariants({ variant: "white", size: "sm", className: "header-join" })}
+              href={{ pathname: "/acces", query: { mode: "signup" } }}
+            >
               {labels.join}
-            </a>
+            </Link>
           </div>
         </div>
         {open ? (
